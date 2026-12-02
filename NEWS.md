@@ -1,3 +1,40 @@
+# snakeplot 0.4.1
+
+## New features
+
+* `activity_snake()`, `sequence_snake()` and `timeline_snake()` draw a
+  spiral with `orientation = "spiral"`: the bands are wound into one
+  continuous ribbon from the centre outwards, one turn per band, with no
+  U-turns. Every turn spans the same angle, so the same position lies on the
+  same spoke in every turn.
+  * In `activity_snake()` each day is one turn, read like a clock face: the
+    hours are marked round the outside, and the label at 12 o'clock gives
+    the clock time where one day's window ends and the next begins.
+  * On the spiral and the meanders the ruler marks (`show_ticks`,
+    `tick_labels`) are faint lines across the ribbon; no strokes stick out
+    of it.
+  * In `sequence_snake()` and `timeline_snake()`, `tick_labels` such as
+    `month.abb` are labelled once round the outside, so one turn per year
+    gives a calendar spiral. State names and transition labels follow the
+    curve of the ribbon.
+  * `start_from = "left"` winds clockwise, `"right"` anticlockwise; `flow`
+    has no effect, since every turn runs the same way.
+  * `as.data.frame()` of a spiral's layout gives one row per turn with its
+    radii and angles.
+* The same functions draw a wave with `orientation = "wave"`: one ribbon
+  that meanders across the page, each band a vertical stroke between two
+  half-turns, alternately down and up, with the data running on through the
+  turns. `plot_width` sets the wave's height, from tall strokes down to a
+  pure wave at `pi * (band_height + band_gap) / 2`; a shorter `plot_width`
+  raises an error of class `snakeplot_bad_input`. Band labels sit beyond the
+  turns; hours (`activity_snake()`) and `tick_labels` are marked beside the
+  first stroke.
+* Two more meanders, `orientation = "zigzag"` (slanted strokes joined by
+  rounded corners) and `orientation = "serpent"` (the bends of a slithering
+  snake, following the serpenoid curve of Hirose, 1993), work in the same
+  way. Each band is `plot_width` long along the ribbon; a value too short for
+  the shape raises `snakeplot_bad_input` with the minimum.
+
 # snakeplot 0.4.0
 
 ## Changes

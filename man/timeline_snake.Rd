@@ -13,8 +13,8 @@ timeline_snake(
   band_gap = 30,
   plot_width = 500,
   margin = c(top = 35, right = 10, bottom = 65, left = 20),
-  orientation = "horizontal",
-  start_from = "left",
+  orientation = c("horizontal", "vertical", "spiral", "wave", "zigzag", "serpent"),
+  start_from = c("left", "right"),
   flow = c("natural", "snake"),
   show_labels = FALSE,
   show_legend = TRUE,
@@ -59,9 +59,12 @@ positions for vector input.}
 \item{band_height}{Height of each band in plot units (default 28).}
 
 \item{band_gap}{Gap between bands in plot units (default 30, which leaves
-room for the year labels).}
+room for the year labels; 14 for the spiral and 18 for the meanders,
+which place them elsewhere).}
 
-\item{plot_width}{Length of each band in plot units (default 500).}
+\item{plot_width}{Length of each band in plot units (default 500; for the
+meanders, where it sets their height, 130 for the wave, 150 for the
+zigzag and 200 for the serpent).}
 
 \item{margin}{Named numeric vector of \code{top}, \code{right}, \code{bottom} and \code{left}
 margins in plot units (default
@@ -69,14 +72,28 @@ margins in plot units (default
 
 \item{orientation}{\code{"horizontal"} (default). \code{"vertical"} turns the bands
 into columns but places the blocks across each column rather than along
-it, so the horizontal layout is recommended.}
+it, so the horizontal layout is recommended. \code{"spiral"} winds the
+sequence into one continuous ribbon from the centre outwards, \code{rows}
+turns long, every block spanning the same angle; with \code{tick_labels} such
+as \code{month.abb} the marks are shared by all turns and labelled once round
+the outside, and band labels follow the ribbon from 12 o'clock. The
+meanders travel across the page instead, one stroke per band,
+alternately down and up, with band labels beyond the turns and
+\code{tick_labels} beside the first stroke: \code{"wave"} (vertical strokes between
+half-turns; a pure wave at \code{plot_width = pi * (band_height + band_gap) / 2}), \code{"zigzag"} (slanted strokes, rounded corners) and \code{"serpent"} (the
+bends of a slithering snake, after Hirose, 1993). \code{plot_width} sets
+their height; a value too short for the shape raises an error of class
+\code{snakeplot_bad_input}. When left at their defaults, the spiral uses
+\code{band_gap = 10} and narrow side margins.}
 
 \item{start_from}{Side on which the first band starts: \code{"left"} (default)
-or \code{"right"}.}
+or \code{"right"}. For the spiral, \code{"left"} winds clockwise and \code{"right"}
+anticlockwise; a meander starts on that side.}
 
 \item{flow}{\code{"natural"} (default): every band reads in the same direction,
 like lines of text. \code{"snake"}: bands alternate direction, so the sequence
-runs on through each U-turn.}
+runs on through each U-turn. Not used by the spiral and the meanders,
+which are one continuous ribbon.}
 
 \item{show_labels}{Label each band with the range of positions it holds
 (default \code{FALSE}).}
@@ -92,7 +109,8 @@ runs on through each U-turn.}
 \item{state_size}{Text size of the state names (default 1).}
 
 \item{show_ticks}{Draw ruler ticks at block boundaries, outside the bands
-(default \code{FALSE}).}
+(default \code{FALSE}). On the spiral and the meanders the marks are faint
+lines across the ribbon instead, so nothing sticks out of its curves.}
 
 \item{tick_labels}{Labels for evenly spaced ruler marks on every band,
 such as \code{month.abb}. Setting them turns on \code{show_ticks}.}
@@ -108,7 +126,9 @@ the labels at the changes of state.}
 \item{tick_color}{Color of ticks and of band and transition labels
 (default \code{"#444444"}).}
 
-\item{tick_length}{Length of ticks in plot units (default 6).}
+\item{tick_length}{Length of ticks in plot units (default 6).
+Used on straight bands only: on the spiral and the meanders the marks
+are faint lines across the ribbon, with nothing outside it.}
 
 \item{tick_size}{Text size of tick, band and transition labels
 (default 0.8).}
@@ -170,6 +190,15 @@ timeline_snake(career)
 schooling <- rep(c("School", "Bachelor", "Master", "Work"),
                  times = c(12, 3, 2, 8))
 timeline_snake(schooling, rows = 3)
+
+# A calendar spiral: one turn per year, the months round the outside
+phases <- data.frame(
+  role  = c("PhD student", "Postdoc", "Lecturer"),
+  start = c("2016-01", "2019-07", "2021-09"),
+  end   = c("2019-06", "2021-08", "2025-12")
+)
+timeline_snake(phases, rows = 10, tick_labels = month.abb,
+               orientation = "spiral")
 
 }
 \seealso{

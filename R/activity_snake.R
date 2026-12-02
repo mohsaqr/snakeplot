@@ -15,8 +15,10 @@
 #' labels carrying the day's total duration or number of events, and the
 #' clock time at each U-turn. Bands can alternate direction
 #' (`flow = "snake"`) so that time runs on through each U-turn, or all read
-#' in the same direction (`flow = "natural"`); the layout can be horizontal
-#' or vertical. It returns the layout invisibly as a `snake_layout` object.
+#' in the same direction (`flow = "natural"`); the layout can be horizontal,
+#' vertical, a spiral with one turn per day read like a clock face, or a
+#' meander across the page (a wave, a zigzag or a serpent), one stroke per
+#' day. It returns the layout invisibly as a `snake_layout` object.
 #'
 #' The display encodes the timing of events, not their values. For a
 #' continuous measurement through the day use [line_snake()]; for a sequence
@@ -41,15 +43,18 @@
 #'   midnight (defaults 360, 6 AM, and 1440, midnight). When `data` is a
 #'   POSIXct vector, or a data frame whose `timestamp` or `start` column is
 #'   POSIXct, the window is widened to whole hours covering all events.
-#' @param plot_width Length of each band in plot units (default 500).
+#' @param plot_width Length of each band in plot units (default 500; for the
+#'   meanders, where it sets their height, 130 for the wave, 150 for the
+#'   zigzag and 200 for the serpent).
 #' @param band_color,event_color Colors of the bands and of the events
 #'   (defaults `"#3d3d4a"` and `"#d4a843"`). A vector of colors is recycled
 #'   over days.
-#' @param arc_color Color of the U-turns (default `"#2a2a3a"`).
+#' @param arc_color Color of the U-turns (default `"#2a2a3a"`); not used by
+#'   the spiral and the meanders, whose turns are part of the ribbon.
 #' @param band_opacity,arc_opacity,event_opacity Opacities between 0 and 1
 #'   (defaults 0.90, 0.85 and 0.85).
-#' @param tick_width Minimum width of an event in plot units (default 1.5),
-#'   which keeps instantaneous events visible.
+#' @param tick_width Minimum width of an event in plot units (default 1.5;
+#'   3 for the spiral), which keeps instantaneous events visible.
 #' @param show_grid Draw hourly gridlines (default `TRUE`).
 #' @param show_total Append the day's total event duration to its label
 #'   (default `TRUE`).
@@ -66,14 +71,34 @@
 #' @param label_align Alignment of the day labels: `"left"` (default),
 #'   `"right"`, or `"direction"` to follow each band's reading direction.
 #' @param orientation `"horizontal"` (default) for bands running across the
-#'   page, or `"vertical"` for bands running down it. The vertical layout
-#'   uses smaller sizes and margins for those arguments left at their
-#'   defaults.
+#'   page, `"vertical"` for bands running down it, or `"spiral"` for one
+#'   continuous ribbon wound outwards from the centre, one turn per day. In
+#'   the spiral each day's time window fills a full turn, so a given clock
+#'   time lies on the same spoke in every turn; the hours are marked round the
+#'   outside like a clock face, day labels follow the ribbon from 12 o'clock,
+#'   and the label at 12 o'clock gives the clock time where one day's window
+#'   ends and the next begins (`"12AM | 6AM"`). The meanders draw one ribbon
+#'   that travels across the page, each day running from the apex of one turn
+#'   to the apex of the next, alternately down and up, with time running on
+#'   through the turns; the hours are marked beside the first day and the
+#'   clock time at each turn marks the change of day. `"wave"` has vertical
+#'   strokes between half-turns (at the shortest `plot_width`,
+#'   `pi * (band_height + band_gap) / 2`, the strokes vanish and the ribbon is
+#'   a pure wave); `"zigzag"` has slanted strokes joined by rounded corners
+#'   (`plot_width` must exceed `2 * (band_height + band_gap)`); `"serpent"`
+#'   bends like a slithering snake, following the serpenoid curve of Hirose
+#'   (1993) (`plot_width` must be long enough for its bends to stay apart; the
+#'   error message gives the minimum). A `plot_width` too short for the shape
+#'   raises an error of class `snakeplot_bad_input`. The vertical, spiral and
+#'   meander layouts use other sizes and margins for those arguments left at
+#'   their defaults (the spiral: `band_gap = 6`, `tick_width = 3`).
 #' @param start_from Side on which the first band starts: `"left"` (default)
-#'   or `"right"`.
+#'   or `"right"`. For the spiral, `"left"` winds clockwise and `"right"`
+#'   anticlockwise; a meander starts on that side.
 #' @param flow `"snake"` (default): bands alternate direction, so time runs
 #'   on through each U-turn. `"natural"`: every band reads in the same
-#'   direction.
+#'   direction. Not used by the spiral and the meanders, which are one
+#'   continuous ribbon.
 #' @param day_format [strftime()] format of day labels built from timestamps,
 #'   such as `"%a"` or `"%d %b"`. `NULL` (default) uses `"%a"` for up to
 #'   seven days and `"%Y-%m-%d"` otherwise.
@@ -90,8 +115,14 @@
 #'   invisibly, an object of class `snake_layout`: a list describing the drawn
 #'   geometry, with `bands` (a data frame with one row per day band giving its
 #'   index, position, and drawing and reading direction), `arcs` (a list with
-#'   one element per U-turn), `canvas` and `plot_area` (dimensions in plot
-#'   units), `orientation`, `flow` and `params` (the sizes used).
+#'   one element per U-turn, empty for the spiral and the meanders), `canvas`
+#'   and `plot_area`
+#'   (dimensions in plot units), `orientation`, `flow` and `params` (the
+#'   sizes used). See [as.data.frame.snake_layout()] for the band table.
+#'
+#' @references
+#' Hirose, S. (1993). *Biologically inspired robots: Snake-like locomotors
+#' and manipulators*. Oxford University Press.
 #'
 #' @seealso [line_snake()] for a continuous value through the day;
 #'   [sequence_snake()] for categorical states; [survey_snake()] for ratings
@@ -110,6 +141,13 @@
 #'   duration = round(runif(20, 20, 120))
 #' )
 #' activity_snake(sessions, event_color = "#E69F00", flow = "natural")
+#'
+#' # The same sessions as a spiral: one turn per day, read like a clock
+#' activity_snake(sessions, event_color = "#E69F00", orientation = "spiral")
+#'
+#' # ... or as a meander, one stroke per day
+#' activity_snake(sessions, event_color = "#E69F00", orientation = "wave")
+#' activity_snake(sessions, event_color = "#E69F00", orientation = "serpent")
 #'
 #' @export
 activity_snake <- function(data,
@@ -135,7 +173,9 @@ activity_snake <- function(data,
                            label_color    = "#cccccc",
                            label_size      = 0.85,
                            label_align    = "left",
-                           orientation    = c("horizontal", "vertical"),
+                           orientation    = c("horizontal", "vertical",
+                                              "spiral", "wave", "zigzag",
+                                              "serpent"),
                            start_from     = c("left", "right"),
                            flow           = c("snake", "natural"),
                            day_format     = NULL,
@@ -176,6 +216,24 @@ activity_snake <- function(data,
   n_days     <- length(day_levels)
   day_events <- split(data, data$day)
 
+  # Defaults for the ribbon shapes; arguments the caller set are kept.
+  default_margin <- identical(margin,
+                              c(top = 30, right = 10, bottom = 50, left = 80))
+  if (orientation == "spiral") {
+    # Centred, so the wide left margin for day labels is not needed. Each
+    # day shows twice across the diameter, so it needs a narrower gap and
+    # wider ticks than a stack of bands to read at the same size.
+    if (default_margin) margin <- c(top = 30, right = 20, bottom = 50, left = 20)
+    if (band_gap == 18) band_gap <- 6
+    if (tick_width == 1.5) tick_width <- 3
+  }
+  if (orientation %in% meander_shapes) {
+    # Room for the hour axis beside the first band; bands about half as long
+    # as a horizontal one.
+    if (default_margin) margin <- meander_margin(start_from)
+    if (plot_width == 500) plot_width <- meander_plot_width[[orientation]]
+  }
+
   # Adjust top margin for title
   if (!is.null(title)) margin["top"] <- margin["top"] + 18
 
@@ -204,6 +262,37 @@ activity_snake <- function(data,
   if (!is.null(title)) {
     text(layout$canvas$width / 2, 14, title,
          col = "#333333", cex = 1.1, font = 2)
+  }
+
+  # Day labels: the day name, then its event count and total duration
+  totals <- if (show_total || show_count) {
+    vapply(day_levels, function(dname) {
+      ev <- day_events[[dname]]
+      parts <- character(0)
+      if (show_count) parts <- c(parts, sprintf("(%d)", nrow(ev)))
+      if (show_total) {
+        total_min <- sum(ev$duration, na.rm = TRUE)
+        parts <- c(parts, format_duration(total_min))
+      }
+      paste(parts, collapse = " ")
+    }, character(1))
+  } else {
+    NULL
+  }
+
+  if (is_ribbon_layout(layout)) {
+    draw_activity_ribbon(
+      layout, data, day_start = day_start, day_end = day_end,
+      band_color = band_color, event_color = event_color,
+      band_opacity = band_opacity, event_opacity = event_opacity,
+      tick_width = tick_width, show_grid = show_grid, grid_color = grid_color,
+      labels = if (is.null(totals)) day_levels else paste(day_levels, totals),
+      label_color = label_color, label_size = label_size,
+      show_hour_labels = show_hour_labels, show_arc_labels = show_arc_labels,
+      shadow = shadow
+    )
+    if (!is.null(legend)) draw_snake_legend(layout, legend, cex = 0.75)
+    return(invisible(layout))
   }
 
   # Shadows
@@ -284,21 +373,6 @@ activity_snake <- function(data,
   }, logical(1))
 
   # Labels
-  totals <- if (show_total || show_count) {
-    vapply(day_levels, function(dname) {
-      ev <- day_events[[dname]]
-      parts <- character(0)
-      if (show_count) parts <- c(parts, sprintf("(%d)", nrow(ev)))
-      if (show_total) {
-        total_min <- sum(ev$duration, na.rm = TRUE)
-        parts <- c(parts, format_duration(total_min))
-      }
-      paste(parts, collapse = " ")
-    }, character(1))
-  } else {
-    NULL
-  }
-
   draw_band_labels(layout, day_levels, totals, col = label_color,
                    cex = label_size, align = label_align)
 
@@ -379,4 +453,114 @@ activity_snake <- function(data,
   }
 
   invisible(layout)
+}
+
+#' Draw an activity snake plot on a spiral or wave layout
+#'
+#' One band per day along one continuous ribbon. On the spiral the day's
+#' time window fills a full turn, so a given clock time lies on the same
+#' spoke in every turn; the hours go round the outside like a clock face and
+#' the clock time at 12 o'clock marks the seam where one day's window ends and
+#' the next begins. On the wave each day is a stroke between two half-turns,
+#' alternately down and up; the hours are marked beside the first stroke and
+#' the clock time at each turn's apex marks the change of day.
+#'
+#' @param layout A spiral or wave `snake_layout`.
+#' @param data Validated activity data (`day` factor, `start`, `duration`).
+#' @param labels Character vector, one label per day.
+#' @inheritParams activity_snake
+#' @return `NULL`, invisibly; called for its drawing.
+#' @noRd
+draw_activity_ribbon <- function(layout, data, day_start, day_end,
+                                 band_color, event_color, band_opacity,
+                                 event_opacity, tick_width, show_grid,
+                                 grid_color, labels, label_color, label_size,
+                                 show_hour_labels, show_arc_labels, shadow) {
+  n_days <- nrow(layout$bands)
+  bh2 <- layout$params$band_height / 2
+  span <- day_end - day_start
+
+  if (shadow) draw_ribbon_shadow(layout)
+  draw_ribbon_path(layout,
+                   alpha_col(cycle_colors(band_color, n_days), band_opacity))
+
+  hour_start <- ceiling(day_start / 60) * 60
+  hour_end   <- floor(day_end / 60) * 60
+
+  if (show_grid) {
+    gcol <- if (grepl("^rgba", grid_color)) parse_rgba(grid_color) else grid_color
+    hour_u <- (seq(hour_start, hour_end, by = 60) - day_start) / span
+    grid_s <- as.vector(outer(hour_u, seq_len(n_days) - 1, `+`))
+    draw_ribbon_cross(layout, grid_s, -bh2, bh2, col = gcol, lwd = 0.4)
+  }
+
+  sectors <- ribbon_event_sectors(layout, data, day_start, day_end,
+                                  tick_width)
+  ecols <- alpha_col(cycle_colors(event_color, n_days), event_opacity)
+  draw_ribbon_sectors(layout, sectors$s0, sectors$s1, -bh2, bh2,
+                      col = ecols[sectors$day])
+
+  draw_ribbon_band_labels(layout, labels, col = label_color, cex = label_size)
+
+  # Where one day's window ends and the next begins
+  start_label <- minutes_to_label(day_start)
+  end_label <- minutes_to_label(day_end)
+  seam <- if (identical(start_label, end_label)) {
+    start_label
+  } else {
+    paste(end_label, start_label, sep = " | ")
+  }
+  tick_hours <- seq(hour_start, hour_end, by = 180)
+  tick_u <- (tick_hours - day_start) / span
+
+  if (layout$orientation == "spiral") {
+    # Clock face; the seam label at 12 o'clock replaces the hour there.
+    rim_u <- numeric(0)
+    rim_labels <- character(0)
+    if (show_hour_labels) {
+      keep <- tick_u < 1 - sqrt(.Machine$double.eps)
+      rim_u <- tick_u[keep]
+      rim_labels <- minutes_to_label(tick_hours[keep])
+    }
+    if (show_arc_labels && n_days > 1L) {
+      at_seam <- abs(rim_u) < sqrt(.Machine$double.eps)
+      rim_labels <- c(rim_labels[!at_seam], seam)
+      rim_u <- c(rim_u[!at_seam], 0)
+    }
+    draw_spiral_rim_labels(layout, rim_u, rim_labels, col = "#888888",
+                           cex = 0.7)
+  } else {
+    if (show_hour_labels) {
+      draw_meander_axis(layout, tick_u, minutes_to_label(tick_hours),
+                     col = "#888888", cex = 0.7)
+    }
+    if (show_arc_labels && n_days > 1L) {
+      draw_meander_apex_labels(layout, seq_len(n_days - 1L),
+                               rep(seam, n_days - 1L), col = "#666666",
+                               cex = 0.55)
+    }
+  }
+  invisible(NULL)
+}
+
+#' Positions of activity events along a ribbon
+#'
+#' Each event becomes a section of the ribbon that starts at its start time,
+#' is at least `tick_width` plot units long, and is clipped at the end of the
+#' day's window.
+#'
+#' @param layout A spiral or wave `snake_layout`.
+#' @param data Validated activity data (`day` factor, `start`, `duration`).
+#' @inheritParams activity_snake
+#' @return A data frame with one row per event: `day` (band number from 1),
+#'   `s0` and `s1` (start and end position along the ribbon, in bands).
+#' @noRd
+ribbon_event_sectors <- function(layout, data, day_start, day_end,
+                                 tick_width) {
+  span <- day_end - day_start
+  day <- as.integer(data$day)
+  s0 <- day - 1 + (data$start - day_start) / span
+  width <- pmax(data$duration / span,
+                tick_width / ribbon_speed(layout, s0))
+  data.frame(day = day, s0 = s0, s1 = pmin(s0 + width, day))
 }

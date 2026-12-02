@@ -8,7 +8,9 @@
 #' @param band_gap Numeric, gap between bands.
 #' @param plot_width Numeric, length of the time axis.
 #' @param margin Named numeric vector with top, right, bottom, left margins.
-#' @param orientation Character, "horizontal" or "vertical".
+#' @param orientation Character, "horizontal", "vertical", "spiral",
+#'   "wave", "zigzag" or "serpent" (the ribbon shapes are delegated to their
+#'   `compute_*_layout()` in ribbon.R).
 #' @param start_from Character, "left" or "right". Controls which side
 #'   the first band reads from.
 #' @param flow Character, "snake" or "natural". Controls block/content
@@ -25,6 +27,20 @@ compute_snake_layout <- function(n_bands, band_height = 28, band_gap = 18,
                                  flow = c("snake", "natural")) {
   flow <- match.arg(flow)
   stopifnot(n_bands >= 1L)
+  if (identical(orientation, "spiral")) {
+    return(compute_spiral_layout(n_bands, band_height, band_gap, plot_width,
+                                 margin, start_from = start_from,
+                                 flow = flow))
+  }
+  if (orientation %in% meander_shapes) {
+    build <- switch(orientation,
+      wave    = compute_wave_layout,
+      zigzag  = compute_zigzag_layout,
+      serpent = compute_serpent_layout
+    )
+    return(build(n_bands, band_height, band_gap, plot_width, margin,
+                 start_from = start_from, flow = flow))
+  }
 
   row_step  <- band_height + band_gap
   outer_r   <- (row_step + band_height) / 2
@@ -316,7 +332,17 @@ end_cap_polygon <- function(x, y, radius, side = "left", n_pts = 40L) {
 #'     (band index from 0), `y_center`, `y_top`, `y_bottom`, `x_left`,
 #'     `x_right` (plot units), `direction` (`"ltr"` or `"rtl"`, the direction
 #'     of the U-turn geometry) and `read_direction` (the direction in which the
-#'     band's content is read).
+#'     band's content is read). For a spiral (`orientation = "spiral"`) one
+#'     row per turn, with columns `i`, `r_start` and `r_end` (radius of the
+#'     ribbon's centre line where the turn starts and ends, in plot units),
+#'     `theta_start` and `theta_end` (angle travelled, in radians, from 0 at
+#'     12 o'clock), and `direction` and `read_direction` (`"cw"` clockwise or
+#'     `"ccw"` anticlockwise). For a wave (`orientation = "wave"`) one row
+#'     per stroke, with columns `i`, `x_center`, `y_top`, `y_bottom` (the
+#'     straight part of the stroke, in plot units), and `direction` and
+#'     `read_direction` (`"ttb"` down or `"btt"` up). A zigzag or serpent has
+#'     the same columns, with `x_center` the middle of the band and `y_top`,
+#'     `y_bottom` the highest and lowest points of the ribbon's centre line.
 #'   * `"correlations"`: one row per U-turn with columns `from`, `to` (item
 #'     names), `r` (Pearson correlation across the respondents who answered
 #'     both items) and `n` (their number); available for
@@ -332,6 +358,11 @@ end_cap_polygon <- function(x, y, radius, side = "left", n_pts = 40L) {
 #'                        arc_fill = "correlation")
 #' as.data.frame(layout, what = "correlations")
 #' as.data.frame(layout)
+#'
+#' # The turns of a spiral
+#' beeps <- subset(ema_beeps, id == "xcVDLRQOwn", select = start_time)
+#' spiral <- activity_snake(beeps, orientation = "spiral", show_total = FALSE)
+#' as.data.frame(spiral)
 #' @export
 as.data.frame.snake_layout <- function(x, row.names = NULL, optional = FALSE,
                                        what = c("bands", "correlations",

@@ -28,7 +28,7 @@ activity_snake(
   label_color = "#cccccc",
   label_size = 0.85,
   label_align = "left",
-  orientation = c("horizontal", "vertical"),
+  orientation = c("horizontal", "vertical", "spiral", "wave", "zigzag", "serpent"),
   start_from = c("left", "right"),
   flow = c("snake", "natural"),
   day_format = NULL,
@@ -61,19 +61,22 @@ midnight (defaults 360, 6 AM, and 1440, midnight). When \code{data} is a
 POSIXct vector, or a data frame whose \code{timestamp} or \code{start} column is
 POSIXct, the window is widened to whole hours covering all events.}
 
-\item{plot_width}{Length of each band in plot units (default 500).}
+\item{plot_width}{Length of each band in plot units (default 500; for the
+meanders, where it sets their height, 130 for the wave, 150 for the
+zigzag and 200 for the serpent).}
 
 \item{band_color, event_color}{Colors of the bands and of the events
 (defaults \code{"#3d3d4a"} and \code{"#d4a843"}). A vector of colors is recycled
 over days.}
 
-\item{arc_color}{Color of the U-turns (default \code{"#2a2a3a"}).}
+\item{arc_color}{Color of the U-turns (default \code{"#2a2a3a"}); not used by
+the spiral and the meanders, whose turns are part of the ribbon.}
 
 \item{band_opacity, arc_opacity, event_opacity}{Opacities between 0 and 1
 (defaults 0.90, 0.85 and 0.85).}
 
-\item{tick_width}{Minimum width of an event in plot units (default 1.5),
-which keeps instantaneous events visible.}
+\item{tick_width}{Minimum width of an event in plot units (default 1.5;
+3 for the spiral), which keeps instantaneous events visible.}
 
 \item{show_grid}{Draw hourly gridlines (default \code{TRUE}).}
 
@@ -100,16 +103,36 @@ which keeps instantaneous events visible.}
 \code{"right"}, or \code{"direction"} to follow each band's reading direction.}
 
 \item{orientation}{\code{"horizontal"} (default) for bands running across the
-page, or \code{"vertical"} for bands running down it. The vertical layout
-uses smaller sizes and margins for those arguments left at their
-defaults.}
+page, \code{"vertical"} for bands running down it, or \code{"spiral"} for one
+continuous ribbon wound outwards from the centre, one turn per day. In
+the spiral each day's time window fills a full turn, so a given clock
+time lies on the same spoke in every turn; the hours are marked round the
+outside like a clock face, day labels follow the ribbon from 12 o'clock,
+and the label at 12 o'clock gives the clock time where one day's window
+ends and the next begins (\code{"12AM | 6AM"}). The meanders draw one ribbon
+that travels across the page, each day running from the apex of one turn
+to the apex of the next, alternately down and up, with time running on
+through the turns; the hours are marked beside the first day and the
+clock time at each turn marks the change of day. \code{"wave"} has vertical
+strokes between half-turns (at the shortest \code{plot_width},
+\code{pi * (band_height + band_gap) / 2}, the strokes vanish and the ribbon is
+a pure wave); \code{"zigzag"} has slanted strokes joined by rounded corners
+(\code{plot_width} must exceed \code{2 * (band_height + band_gap)}); \code{"serpent"}
+bends like a slithering snake, following the serpenoid curve of Hirose
+(1993) (\code{plot_width} must be long enough for its bends to stay apart; the
+error message gives the minimum). A \code{plot_width} too short for the shape
+raises an error of class \code{snakeplot_bad_input}. The vertical, spiral and
+meander layouts use other sizes and margins for those arguments left at
+their defaults (the spiral: \code{band_gap = 6}, \code{tick_width = 3}).}
 
 \item{start_from}{Side on which the first band starts: \code{"left"} (default)
-or \code{"right"}.}
+or \code{"right"}. For the spiral, \code{"left"} winds clockwise and \code{"right"}
+anticlockwise; a meander starts on that side.}
 
 \item{flow}{\code{"snake"} (default): bands alternate direction, so time runs
 on through each U-turn. \code{"natural"}: every band reads in the same
-direction.}
+direction. Not used by the spiral and the meanders, which are one
+continuous ribbon.}
 
 \item{day_format}{\code{\link[=strftime]{strftime()}} format of day labels built from timestamps,
 such as \code{"\%a"} or \code{"\%d \%b"}. \code{NULL} (default) uses \code{"\%a"} for up to
@@ -132,8 +155,10 @@ The plot is drawn on the current device. The function returns,
 invisibly, an object of class \code{snake_layout}: a list describing the drawn
 geometry, with \code{bands} (a data frame with one row per day band giving its
 index, position, and drawing and reading direction), \code{arcs} (a list with
-one element per U-turn), \code{canvas} and \code{plot_area} (dimensions in plot
-units), \code{orientation}, \code{flow} and \code{params} (the sizes used).
+one element per U-turn, empty for the spiral and the meanders), \code{canvas}
+and \code{plot_area}
+(dimensions in plot units), \code{orientation}, \code{flow} and \code{params} (the
+sizes used). See \code{\link[=as.data.frame.snake_layout]{as.data.frame.snake_layout()}} for the band table.
 }
 \description{
 \code{activity_snake()} draws an activity snake plot, which shows when events
@@ -150,8 +175,10 @@ band per day on a dark ribbon, with hourly gridlines, an hour axis, day
 labels carrying the day's total duration or number of events, and the
 clock time at each U-turn. Bands can alternate direction
 (\code{flow = "snake"}) so that time runs on through each U-turn, or all read
-in the same direction (\code{flow = "natural"}); the layout can be horizontal
-or vertical. It returns the layout invisibly as a \code{snake_layout} object.
+in the same direction (\code{flow = "natural"}); the layout can be horizontal,
+vertical, a spiral with one turn per day read like a clock face, or a
+meander across the page (a wave, a zigzag or a serpent), one stroke per
+day. It returns the layout invisibly as a \code{snake_layout} object.
 
 The display encodes the timing of events, not their values. For a
 continuous measurement through the day use \code{\link[=line_snake]{line_snake()}}; for a sequence
@@ -173,6 +200,17 @@ sessions <- data.frame(
 )
 activity_snake(sessions, event_color = "#E69F00", flow = "natural")
 
+# The same sessions as a spiral: one turn per day, read like a clock
+activity_snake(sessions, event_color = "#E69F00", orientation = "spiral")
+
+# ... or as a meander, one stroke per day
+activity_snake(sessions, event_color = "#E69F00", orientation = "wave")
+activity_snake(sessions, event_color = "#E69F00", orientation = "serpent")
+
+}
+\references{
+Hirose, S. (1993). \emph{Biologically inspired robots: Snake-like locomotors
+and manipulators}. Oxford University Press.
 }
 \seealso{
 \code{\link[=line_snake]{line_snake()}} for a continuous value through the day;

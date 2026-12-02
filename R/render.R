@@ -10,7 +10,8 @@ setup_canvas <- function(layout, bg = "white") {
   plot.window(
     xlim = c(0, layout$canvas$width),
     ylim = c(layout$canvas$height, 0),
-    asp  = NA
+    # Ribbon shapes must keep their curves round on any device.
+    asp  = if (is_ribbon_layout(layout)) 1 else NA
   )
   op
 }

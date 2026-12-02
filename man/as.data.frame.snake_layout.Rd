@@ -32,7 +32,17 @@ A data frame.
 (band index from 0), \code{y_center}, \code{y_top}, \code{y_bottom}, \code{x_left},
 \code{x_right} (plot units), \code{direction} (\code{"ltr"} or \code{"rtl"}, the direction
 of the U-turn geometry) and \code{read_direction} (the direction in which the
-band's content is read).
+band's content is read). For a spiral (\code{orientation = "spiral"}) one
+row per turn, with columns \code{i}, \code{r_start} and \code{r_end} (radius of the
+ribbon's centre line where the turn starts and ends, in plot units),
+\code{theta_start} and \code{theta_end} (angle travelled, in radians, from 0 at
+12 o'clock), and \code{direction} and \code{read_direction} (\code{"cw"} clockwise or
+\code{"ccw"} anticlockwise). For a wave (\code{orientation = "wave"}) one row
+per stroke, with columns \code{i}, \code{x_center}, \code{y_top}, \code{y_bottom} (the
+straight part of the stroke, in plot units), and \code{direction} and
+\code{read_direction} (\code{"ttb"} down or \code{"btt"} up). A zigzag or serpent has
+the same columns, with \code{x_center} the middle of the band and \code{y_top},
+\code{y_bottom} the highest and lowest points of the ribbon's centre line.
 \item \code{"correlations"}: one row per U-turn with columns \code{from}, \code{to} (item
 names), \code{r} (Pearson correlation across the respondents who answered
 both items) and \code{n} (their number); available for
@@ -58,6 +68,11 @@ layout <- survey_snake(ema_emotions, sort_by = "mean",
                        arc_fill = "correlation")
 as.data.frame(layout, what = "correlations")
 as.data.frame(layout)
+
+# The turns of a spiral
+beeps <- subset(ema_beeps, id == "xcVDLRQOwn", select = start_time)
+spiral <- activity_snake(beeps, orientation = "spiral", show_total = FALSE)
+as.data.frame(spiral)
 }
 \seealso{
 \code{\link[=survey_snake]{survey_snake()}} for the correlation arcs.

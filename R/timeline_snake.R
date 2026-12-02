@@ -33,7 +33,8 @@
 #'   band and at least two bands for data frame input, and one band per 11
 #'   positions for vector input.
 #' @param band_gap Gap between bands in plot units (default 30, which leaves
-#'   room for the year labels).
+#'   room for the year labels; 14 for the spiral and 18 for the meanders,
+#'   which place them elsewhere).
 #' @param margin Named numeric vector of `top`, `right`, `bottom` and `left`
 #'   margins in plot units (default
 #'   `c(top = 35, right = 10, bottom = 65, left = 20)`).
@@ -50,6 +51,8 @@
 #' @param tick_color Color of ticks and of band and transition labels
 #'   (default `"#444444"`).
 #' @param tick_length Length of ticks in plot units (default 6).
+#'   Used on straight bands only: on the spiral and the meanders the marks
+#'   are faint lines across the ribbon, with nothing outside it.
 #' @param tick_size Text size of tick, band and transition labels
 #'   (default 0.8).
 #' @param legend_text_size Size of the legend text (default 1.2).
@@ -74,6 +77,15 @@
 #'                  times = c(12, 3, 2, 8))
 #' timeline_snake(schooling, rows = 3)
 #'
+#' # A calendar spiral: one turn per year, the months round the outside
+#' phases <- data.frame(
+#'   role  = c("PhD student", "Postdoc", "Lecturer"),
+#'   start = c("2016-01", "2019-07", "2021-09"),
+#'   end   = c("2019-06", "2021-08", "2025-12")
+#' )
+#' timeline_snake(phases, rows = 10, tick_labels = month.abb,
+#'                orientation = "spiral")
+#'
 #' @export
 timeline_snake <- function(sequence,
                            states = NULL,
@@ -84,8 +96,10 @@ timeline_snake <- function(sequence,
                            plot_width = 500,
                            margin = c(top = 35, right = 10,
                                       bottom = 65, left = 20),
-                           orientation = "horizontal",
-                           start_from = "left",
+                           orientation = c("horizontal", "vertical",
+                                           "spiral", "wave", "zigzag",
+                                           "serpent"),
+                           start_from = c("left", "right"),
                            flow = c("natural", "snake"),
                            show_labels = FALSE,
                            show_legend = TRUE,
@@ -107,6 +121,19 @@ timeline_snake <- function(sequence,
                            shadow = TRUE,
                            text_size = 0.5,
                            legend_text_size = 1.2) {
+
+  orientation <- match.arg(orientation)
+  # A spiral shows each year twice across its diameter; the wide gap that
+  # holds year labels between horizontal bands would make the ribbon thin.
+  if (orientation == "spiral" && band_gap == 30) band_gap <- 14
+  # The meanders label their bands beyond the turns, not in the gaps.
+  meander <- orientation %in% meander_shapes
+  if (meander && band_gap == 30) band_gap <- 18
+  if (meander &&
+      identical(margin, c(top = 35, right = 10, bottom = 65, left = 20))) {
+    margin <- meander_margin(match.arg(start_from))
+    margin["bottom"] <- 65
+  }
 
   # --- Auto sequential palette for timelines ---
   if (is.null(colors)) {
@@ -189,7 +216,7 @@ timeline_snake <- function(sequence,
     plot_width = plot_width,
     margin = margin,
     orientation = orientation,
-    start_from = start_from,
+    start_from = match.arg(start_from),
     flow = match.arg(flow),
     show_labels = show_labels,
     show_legend = show_legend,

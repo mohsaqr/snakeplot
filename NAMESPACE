@@ -28,6 +28,7 @@ importFrom(graphics,
   polygon,
   rect,
   segments,
+  strheight,
   strwidth,
   text
 )

@@ -35,18 +35,35 @@
 #'   positions, rounded up.
 #' @param band_height Height of each band in plot units (default 28).
 #' @param band_gap Gap between bands in plot units (default 18).
-#' @param plot_width Length of each band in plot units (default 500).
+#' @param plot_width Length of each band in plot units (default 500; for the
+#'   meanders, where it sets their height, 130 for the wave, 150 for the
+#'   zigzag and 200 for the serpent).
 #' @param margin Named numeric vector of `top`, `right`, `bottom` and `left`
 #'   margins in plot units (default
 #'   `c(top = 30, right = 10, bottom = 50, left = 80)`).
 #' @param orientation `"horizontal"` (default). `"vertical"` turns the bands
 #'   into columns but places the blocks across each column rather than along
-#'   it, so the horizontal layout is recommended.
+#'   it, so the horizontal layout is recommended. `"spiral"` winds the
+#'   sequence into one continuous ribbon from the centre outwards, `rows`
+#'   turns long, every block spanning the same angle; with `tick_labels` such
+#'   as `month.abb` the marks are shared by all turns and labelled once round
+#'   the outside, and band labels follow the ribbon from 12 o'clock. The
+#'   meanders travel across the page instead, one stroke per band,
+#'   alternately down and up, with band labels beyond the turns and
+#'   `tick_labels` beside the first stroke: `"wave"` (vertical strokes between
+#'   half-turns; a pure wave at `plot_width = pi * (band_height + band_gap) /
+#'   2`), `"zigzag"` (slanted strokes, rounded corners) and `"serpent"` (the
+#'   bends of a slithering snake, after Hirose, 1993). `plot_width` sets
+#'   their height; a value too short for the shape raises an error of class
+#'   `snakeplot_bad_input`. When left at their defaults, the spiral uses
+#'   `band_gap = 10` and narrow side margins.
 #' @param start_from Side on which the first band starts: `"left"` (default)
-#'   or `"right"`.
+#'   or `"right"`. For the spiral, `"left"` winds clockwise and `"right"`
+#'   anticlockwise; a meander starts on that side.
 #' @param flow `"natural"` (default): every band reads in the same direction,
 #'   like lines of text. `"snake"`: bands alternate direction, so the sequence
-#'   runs on through each U-turn.
+#'   runs on through each U-turn. Not used by the spiral and the meanders,
+#'   which are one continuous ribbon.
 #' @param show_labels Label each band with the range of positions it holds
 #'   (default `TRUE`).
 #' @param show_legend Draw the state legend (default `TRUE`).
@@ -56,7 +73,8 @@
 #'   (default `FALSE`).
 #' @param state_size Text size of the state names (default 0.35).
 #' @param show_ticks Draw ruler ticks at block boundaries, outside the bands
-#'   (default `FALSE`).
+#'   (default `FALSE`). On the spiral and the meanders the marks are faint
+#'   lines across the ribbon instead, so nothing sticks out of its curves.
 #' @param tick_labels Labels for evenly spaced ruler marks on every band,
 #'   such as `month.abb`. Setting them turns on `show_ticks`.
 #' @param transition_labels Labels for the points where the state changes, in
@@ -67,6 +85,8 @@
 #' @param tick_color Color of ticks and of band and transition labels
 #'   (default `"#333333"`).
 #' @param tick_length Length of ticks in plot units (default 5).
+#'   Used on straight bands only: on the spiral and the meanders the marks
+#'   are faint lines across the ribbon, with nothing outside it.
 #' @param tick_size Text size of tick, band and transition labels
 #'   (default 0.4).
 #' @param style `"block"` (default) fills each band with blocks; `"rug"`
@@ -95,6 +115,9 @@
 #'   `NULL` invisibly.
 #'
 #' @references
+#' Hirose, S. (1993). *Biologically inspired robots: Snake-like locomotors
+#' and manipulators*. Oxford University Press.
+#'
 #' Gabadinho, A., Ritschard, G., \enc{Müller}{Muller}, N. S., & Studer, M. (2011).
 #' Analyzing and visualizing state sequences in R with TraMineR.
 #' *Journal of Statistical Software*, 40(4), 1-37.
@@ -119,6 +142,15 @@
 #'                   prob = c(0.8, 0.2))
 #' sequence_snake(on_task, style = "rug", rows = 8)
 #'
+#' # The session as a spiral, wound outwards from the centre
+#' sequence_snake(actions, orientation = "spiral", show_state = TRUE)
+#'
+#' # ... or as a meander; a smaller plot_width makes it lower
+#' sequence_snake(actions, orientation = "wave", show_state = TRUE)
+#' sequence_snake(actions, orientation = "wave", rows = 9, plot_width = 75)
+#' sequence_snake(actions, orientation = "zigzag", show_state = TRUE)
+#' sequence_snake(actions, orientation = "serpent", show_state = TRUE)
+#'
 #' @export
 sequence_snake <- function(sequence,
                            states = NULL,
@@ -129,8 +161,10 @@ sequence_snake <- function(sequence,
                            plot_width = 500,
                            margin = c(top = 30, right = 10,
                                       bottom = 50, left = 80),
-                           orientation = "horizontal",
-                           start_from = "left",
+                           orientation = c("horizontal", "vertical",
+                                           "spiral", "wave", "zigzag",
+                                           "serpent"),
+                           start_from = c("left", "right"),
                            flow = c("natural", "snake"),
                            show_labels = TRUE,
                            show_legend = TRUE,
@@ -156,8 +190,10 @@ sequence_snake <- function(sequence,
                            shadow = TRUE,
                            text_size = 0.5,
                            legend_text_size = 0.8) {
-  style <- match.arg(style)
-  flow  <- match.arg(flow)
+  style       <- match.arg(style)
+  flow        <- match.arg(flow)
+  orientation <- match.arg(orientation)
+  start_from  <- match.arg(start_from)
 
   # --- Smart input coercion ---
   sequence <- coerce_sequence_input(sequence)
@@ -206,6 +242,21 @@ sequence_snake <- function(sequence,
     }
   }
 
+  # --- Defaults for the ribbon shapes; arguments the caller set are kept.
+  # The spiral is centred, so no wide left margin, and shows each turn twice
+  # across its diameter, so a narrower gap keeps it legible. The wave needs
+  # room for its axis and strokes about half as long as a band. ---
+  default_margin <- identical(margin,
+                              c(top = 30, right = 10, bottom = 50, left = 80))
+  if (orientation == "spiral") {
+    if (default_margin) margin <- c(top = 30, right = 20, bottom = 50, left = 20)
+    if (band_gap == 18) band_gap <- 10
+  }
+  if (orientation %in% meander_shapes) {
+    if (default_margin) margin <- meander_margin(start_from)
+    if (plot_width == 500) plot_width <- meander_plot_width[[orientation]]
+  }
+
   # --- Layout ---
   layout <- compute_snake_layout(
     n_bands = rows, band_height = band_height, band_gap = band_gap,
@@ -213,6 +264,55 @@ sequence_snake <- function(sequence,
     orientation = orientation, start_from = start_from,
     flow = flow
   )
+
+  if (is_ribbon_layout(layout)) {
+    op <- setup_canvas(layout, bg = background)
+    on.exit(par(op), add = TRUE)
+    if (!is.null(title)) {
+      text(layout$canvas$width / 2, margin["top"] / 2, title,
+           cex = 1.2, font = 2, col = "#333333")
+    }
+    # One label per turn: the band label, then the range of positions
+    turn_of_block <- floor((seq_len(n_blocks) - 0.5) * rows / n_blocks)
+    range_labels <- vapply(seq_len(rows) - 1L, function(k) {
+      in_turn <- which(turn_of_block == k)
+      if (length(in_turn) == 0L) return("")
+      sprintf("%d-%d", min(in_turn), max(in_turn))
+    }, character(1))
+    turn_labels <- if (!is.null(band_labels) && show_labels) {
+      trimws(paste(band_labels, range_labels))
+    } else if (!is.null(band_labels)) {
+      band_labels
+    } else if (show_labels) {
+      range_labels
+    } else {
+      NULL
+    }
+    turn_label_style <- if (!is.null(band_labels)) {
+      list(col = tick_color, cex = tick_size)
+    } else {
+      list(col = if (style == "rug") "#999999" else "#333333", cex = 0.75)
+    }
+    draw_sequence_ribbon(
+      layout, sequence, state_colors, style = style,
+      rug_opacity = rug_opacity, jitter = jitter,
+      border_color = border_color, show_numbers = show_numbers,
+      block_labels = block_labels, text_size = text_size,
+      show_state = show_state, state_size = state_size,
+      show_ticks = show_ticks, tick_labels = tick_labels,
+      tick_color = tick_color, tick_length = tick_length,
+      tick_size = tick_size, transition_labels = transition_labels,
+      transition_pos = transition_pos, turn_labels = turn_labels,
+      turn_label_style = turn_label_style, shadow = shadow
+    )
+    if (show_legend) {
+      legend_items <- lapply(states, function(st) {
+        list(label = st, color = state_colors[[st]])
+      })
+      draw_snake_legend(layout, legend_items, cex = legend_text_size)
+    }
+    return(invisible(NULL))
+  }
 
   bands  <- layout$bands
   arcs   <- layout$arcs
@@ -806,6 +906,140 @@ draw_rug_arc <- function(a, m, tick_colors, outer_r, inner_r, jitter = 0) {
                                  theta1, theta2, a$side)
       polygon(pts$x, pts$y, col = tick_colors[j], border = NA)
     })
+  }
+  invisible(NULL)
+}
+
+#' Draw a sequence snake plot on a spiral or wave layout
+#'
+#' The sequence runs along one continuous ribbon, `rows` bands long, with
+#' every block taking the same share of a band; there are no separate
+#' U-turns. Ruler labels (`tick_labels`) are drawn once, since every band
+#' shares them: round the outside of the spiral, or beside the wave's first
+#' stroke.
+#'
+#' @param layout A spiral or wave `snake_layout`.
+#' @param sequence Character vector of states.
+#' @param state_colors Named character vector of state colours.
+#' @param turn_labels Character vector with one label per turn, or `NULL`.
+#' @param turn_label_style List with `col` and `cex` for `turn_labels`.
+#' @inheritParams sequence_snake
+#' @return `NULL`, invisibly; called for its drawing.
+#' @noRd
+draw_sequence_ribbon <- function(layout, sequence, state_colors, style,
+                                 rug_opacity, jitter, border_color,
+                                 show_numbers, block_labels, text_size,
+                                 show_state, state_size, show_ticks,
+                                 tick_labels, tick_color, tick_length,
+                                 tick_size, transition_labels, transition_pos,
+                                 turn_labels, turn_label_style, shadow) {
+  p <- layout$params
+  rows <- nrow(layout$bands)
+  n <- length(sequence)
+  h <- p$band_height
+  bh2 <- h / 2
+  per_block <- rows / n
+  s0 <- (seq_len(n) - 1) * per_block
+  s1 <- seq_len(n) * per_block
+  s_mid <- (s0 + s1) / 2
+
+  if (shadow) draw_ribbon_shadow(layout)
+
+  if (style == "rug") {
+    draw_ribbon_sectors(layout, 0, rows, -bh2, bh2, col = "#F5F5F5")
+    draw_ribbon_caps(layout, "#EBEBEB", "#EBEBEB")
+    tick_cols <- alpha_col(state_colors[sequence], rug_opacity)
+    if (jitter > 0) {
+      tick_h <- 0.2 * h
+      centre <- -bh2 + tick_h / 2 + runif(n) * jitter * (h - tick_h)
+      draw_ribbon_sectors(layout, s0, s1, centre - tick_h / 2,
+                          centre + tick_h / 2, col = tick_cols)
+    } else {
+      draw_ribbon_sectors(layout, s0, s1, bh2 - 0.35 * h, bh2,
+                          col = tick_cols)
+    }
+  } else {
+    draw_ribbon_sectors(layout, s0, s1, -bh2, bh2,
+                        col = state_colors[sequence], border = border_color)
+    draw_ribbon_caps(layout, state_colors[sequence[1L]],
+                     state_colors[sequence[n]])
+
+    if (show_numbers) {
+      # `%||%` is base R only from 4.4; the package supports R >= 3.5.
+      numbers <- if (is.null(block_labels)) {
+        as.character(seq_len(n))
+      } else {
+        block_labels
+      }
+      draw_ribbon_text(layout, s_mid, if (show_state) -0.18 * h else 0,
+                       numbers, cex = text_size, col = "#FFFFFF")
+    }
+    # State names centred on each run, where the run is long enough
+    if (show_state) {
+      runs <- rle(sequence)
+      run_end <- cumsum(runs$lengths)
+      run_start <- run_end - runs$lengths + 1L
+      run_s0 <- s0[run_start]
+      run_s1 <- s1[run_end]
+      run_mid <- (run_s0 + run_s1) / 2
+      offset <- if (show_numbers) 0.22 * h else 0
+      run_length <- (run_s1 - run_s0) *
+        ribbon_speed(layout, run_mid, offset)
+      fits <- run_length >= 1.1 * strwidth(runs$values, cex = state_size,
+                                           font = 2)
+      draw_ribbon_curved_labels(layout, run_mid[fits], offset,
+                                runs$values[fits], cex = state_size,
+                                col = "#FFFFFF", font = 2, anchor = "centre")
+    }
+  }
+
+  # Ruler: labelled marks shared by every turn, or ticks at block boundaries
+  if (!is.null(tick_labels)) show_ticks <- TRUE
+  if (show_ticks) {
+    if (!is.null(tick_labels)) {
+      n_marks <- length(tick_labels)
+      mark_u <- (seq_len(n_marks) - 1) / n_marks
+      mark_s <- as.vector(outer(mark_u, seq_len(rows) - 1, `+`))
+      # Marks are faint lines across the ribbon, never strokes sticking out of
+      # it: on a curved path outward strokes fan out at every turn.
+      draw_ribbon_cross(layout, mark_s, -bh2, bh2,
+                        col = alpha_col("#FFFFFF", 0.35), lwd = 0.6)
+      if (layout$orientation == "spiral") {
+        draw_spiral_rim_labels(layout, mark_u + 0.5 / n_marks, tick_labels,
+                               col = tick_color, cex = tick_size)
+      } else {
+        draw_meander_axis(layout, mark_u + 0.5 / n_marks, tick_labels,
+                          col = tick_color, cex = tick_size)
+      }
+    } else {
+      inner_s <- s1[-n]
+      draw_ribbon_cross(layout, inner_s, -bh2, bh2,
+                        col = alpha_col("#FFFFFF", 0.45), lwd = 0.8)
+      if (!is.null(block_labels)) {
+        draw_ribbon_text(layout, s_mid, bh2 + 6, block_labels,
+                         cex = tick_size, col = tick_color)
+      }
+    }
+  }
+
+  # Transition labels inside the ribbon, near its outer edge
+  if (!is.null(transition_labels)) {
+    change_s <- if (!is.null(transition_pos)) {
+      transition_pos * per_block
+    } else {
+      run_end <- cumsum(rle(sequence)$lengths)
+      run_end[-length(run_end)] * per_block
+    }
+    n_marks <- min(length(change_s), length(transition_labels))
+    draw_ribbon_curved_labels(layout, change_s[seq_len(n_marks)], 0.22 * h,
+                              transition_labels[seq_len(n_marks)],
+                              cex = tick_size, col = "#FFFFFFBB", font = 3,
+                              anchor = "centre")
+  }
+
+  if (!is.null(turn_labels)) {
+    draw_ribbon_band_labels(layout, turn_labels, col = turn_label_style$col,
+                            cex = turn_label_style$cex, where = "gap")
   }
   invisible(NULL)
 }
