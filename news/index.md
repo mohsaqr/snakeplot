@@ -1,5 +1,54 @@
 # Changelog
 
+## snakeplot 0.4.2
+
+### Bug fixes
+
+- [`timeline_snake()`](https://pak.dynasite.org/Snakeplot/reference/timeline_snake.md)
+  counts every month a phase touches. With full dates a phase from 15
+  January to 10 March had two blocks instead of three, and a start on
+  the 31st skipped February. A change of phase is labelled once when two
+  rows in a row have the same role.
+- Dates: one format is chosen for the whole vector, so
+  `c("01/13/2024", "02/01/2024")` is read month-first instead of giving
+  `NA` and 2 January. A vector that is mostly `NA` is parsed. A trailing
+  `Z` is read as UTC and a UTC offset is kept.
+- [`activity_snake()`](https://pak.dynasite.org/Snakeplot/reference/activity_snake.md)
+  and
+  [`line_snake()`](https://pak.dynasite.org/Snakeplot/reference/line_snake.md)
+  keep two dates that fall on the same weekday in separate bands. The
+  time window is widened for timestamps in any accepted form. Events
+  outside the window are no longer drawn on a neighbouring band: those
+  wholly outside are left out with a note, the others are cut at the
+  window’s edge. A window with no whole hour (06:10 to 06:50) is drawn
+  instead of failing.
+- Durations round into the hour (`"1h 0m"`, not `"60m"`), and a clock
+  label off the hour shows its minutes (`"6:30AM"`).
+- [`survey_snake()`](https://pak.dynasite.org/Snakeplot/reference/survey_snake.md)
+  with `var` and `day`: ticks take the colour of their response level
+  whatever the values are (2 to 4 no longer loses the top colour); with
+  `sort_by` the ticks move with their band; bands are named after the
+  day’s value, not its rank.
+- `sort_by = "net"` with an even number of levels sets the lower half
+  against the upper half; a symmetric item now scores 0.
+- Survey data given as factors or text are always read as responses,
+  however few the respondents. Whole numbers with few rows are still
+  read as counts, with a note. Levels come from every factor column,
+  numeric text levels are ordered as numbers, and answers outside
+  `levels` are reported.
+- `survey_snake(facet = TRUE)` works when called inside a function, and
+  `level_labels` works with numeric `levels`.
+- [`facet_snake()`](https://pak.dynasite.org/Snakeplot/reference/facet_snake.md)
+  gives rows with a missing group to no panel.
+- An argument written out with its default value (`band_gap = 18` on a
+  spiral) is kept instead of being replaced by the shape’s own default.
+- Clear errors for an unnamed `margin`, a single response level, `NA`
+  counts and a phase that ends before it starts; a failed call no longer
+  leaves the graphics margins changed. A single `tick_labels` value is
+  drawn.
+- Requires R 3.6.0 (the package already used
+  [`errorCondition()`](https://rdrr.io/r/base/conditions.html)).
+
 ## snakeplot 0.4.1
 
 ### New features

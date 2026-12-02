@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">snakeplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,30 @@
       <small>Source: <a href="https://github.com/mohsaqr/snakeplot/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.2" id="snakeplot-042">snakeplot 0.4.2<a class="anchor" aria-label="anchor" href="#snakeplot-042"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-0-4-2">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-4-2"></a></h3>
+<ul><li>
+<code><a href="../reference/timeline_snake.html">timeline_snake()</a></code> counts every month a phase touches. With full dates a phase from 15 January to 10 March had two blocks instead of three, and a start on the 31st skipped February. A change of phase is labelled once when two rows in a row have the same role.</li>
+<li>Dates: one format is chosen for the whole vector, so <code>c("01/13/2024", "02/01/2024")</code> is read month-first instead of giving <code>NA</code> and 2 January. A vector that is mostly <code>NA</code> is parsed. A trailing <code>Z</code> is read as UTC and a UTC offset is kept.</li>
+<li>
+<code><a href="../reference/activity_snake.html">activity_snake()</a></code> and <code><a href="../reference/line_snake.html">line_snake()</a></code> keep two dates that fall on the same weekday in separate bands. The time window is widened for timestamps in any accepted form. Events outside the window are no longer drawn on a neighbouring band: those wholly outside are left out with a note, the others are cut at the window’s edge. A window with no whole hour (06:10 to 06:50) is drawn instead of failing.</li>
+<li>Durations round into the hour (<code>"1h 0m"</code>, not <code>"60m"</code>), and a clock label off the hour shows its minutes (<code>"6:30AM"</code>).</li>
+<li>
+<code><a href="../reference/survey_snake.html">survey_snake()</a></code> with <code>var</code> and <code>day</code>: ticks take the colour of their response level whatever the values are (2 to 4 no longer loses the top colour); with <code>sort_by</code> the ticks move with their band; bands are named after the day’s value, not its rank.</li>
+<li>
+<code>sort_by = "net"</code> with an even number of levels sets the lower half against the upper half; a symmetric item now scores 0.</li>
+<li>Survey data given as factors or text are always read as responses, however few the respondents. Whole numbers with few rows are still read as counts, with a note. Levels come from every factor column, numeric text levels are ordered as numbers, and answers outside <code>levels</code> are reported.</li>
+<li>
+<code>survey_snake(facet = TRUE)</code> works when called inside a function, and <code>level_labels</code> works with numeric <code>levels</code>.</li>
+<li>
+<code><a href="../reference/facet_snake.html">facet_snake()</a></code> gives rows with a missing group to no panel.</li>
+<li>An argument written out with its default value (<code>band_gap = 18</code> on a spiral) is kept instead of being replaced by the shape’s own default.</li>
+<li>Clear errors for an unnamed <code>margin</code>, a single response level, <code>NA</code> counts and a phase that ends before it starts; a failed call no longer leaves the graphics margins changed. A single <code>tick_labels</code> value is drawn.</li>
+<li>Requires R 3.6.0 (the package already used <code><a href="https://rdrr.io/r/base/conditions.html" class="external-link">errorCondition()</a></code>).</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.1" id="snakeplot-041">snakeplot 0.4.1<a class="anchor" aria-label="anchor" href="#snakeplot-041"></a></h2>
 <div class="section level3">
