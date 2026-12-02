@@ -41,7 +41,7 @@ its labels from the dates."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">snakeplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -115,8 +115,8 @@ its labels from the dates.</p>
 <span>  band_gap <span class="op">=</span> <span class="fl">18</span>,</span>
 <span>  plot_width <span class="op">=</span> <span class="fl">500</span>,</span>
 <span>  margin <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>top <span class="op">=</span> <span class="fl">30</span>, right <span class="op">=</span> <span class="fl">10</span>, bottom <span class="op">=</span> <span class="fl">50</span>, left <span class="op">=</span> <span class="fl">80</span><span class="op">)</span>,</span>
-<span>  orientation <span class="op">=</span> <span class="st">"horizontal"</span>,</span>
-<span>  start_from <span class="op">=</span> <span class="st">"left"</span>,</span>
+<span>  orientation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"horizontal"</span>, <span class="st">"vertical"</span>, <span class="st">"spiral"</span>, <span class="st">"wave"</span>, <span class="st">"zigzag"</span>, <span class="st">"serpent"</span><span class="op">)</span>,</span>
+<span>  start_from <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"left"</span>, <span class="st">"right"</span><span class="op">)</span>,</span>
 <span>  flow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"natural"</span>, <span class="st">"snake"</span><span class="op">)</span>,</span>
 <span>  show_labels <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  show_legend <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -181,7 +181,9 @@ positions, rounded up.</p></dd>
 
 
 <dt id="arg-plot-width">plot_width<a class="anchor" aria-label="anchor" href="#arg-plot-width"></a></dt>
-<dd><p>Length of each band in plot units (default 500).</p></dd>
+<dd><p>Length of each band in plot units (default 500; for the
+meanders, where it sets their height, 130 for the wave, 150 for the
+zigzag and 200 for the serpent).</p></dd>
 
 
 <dt id="arg-margin">margin<a class="anchor" aria-label="anchor" href="#arg-margin"></a></dt>
@@ -193,18 +195,32 @@ margins in plot units (default
 <dt id="arg-orientation">orientation<a class="anchor" aria-label="anchor" href="#arg-orientation"></a></dt>
 <dd><p><code>"horizontal"</code> (default). <code>"vertical"</code> turns the bands
 into columns but places the blocks across each column rather than along
-it, so the horizontal layout is recommended.</p></dd>
+it, so the horizontal layout is recommended. <code>"spiral"</code> winds the
+sequence into one continuous ribbon from the centre outwards, <code>rows</code>
+turns long, every block spanning the same angle; with <code>tick_labels</code> such
+as <code>month.abb</code> the marks are shared by all turns and labelled once round
+the outside, and band labels follow the ribbon from 12 o'clock. The
+meanders travel across the page instead, one stroke per band,
+alternately down and up, with band labels beyond the turns and
+<code>tick_labels</code> beside the first stroke: <code>"wave"</code> (vertical strokes between
+half-turns; a pure wave at <code>plot_width = pi * (band_height + band_gap) / 2</code>), <code>"zigzag"</code> (slanted strokes, rounded corners) and <code>"serpent"</code> (the
+bends of a slithering snake, after Hirose, 1993). <code>plot_width</code> sets
+their height; a value too short for the shape raises an error of class
+<code>snakeplot_bad_input</code>. When left at their defaults, the spiral uses
+<code>band_gap = 10</code> and narrow side margins.</p></dd>
 
 
 <dt id="arg-start-from">start_from<a class="anchor" aria-label="anchor" href="#arg-start-from"></a></dt>
 <dd><p>Side on which the first band starts: <code>"left"</code> (default)
-or <code>"right"</code>.</p></dd>
+or <code>"right"</code>. For the spiral, <code>"left"</code> winds clockwise and <code>"right"</code>
+anticlockwise; a meander starts on that side.</p></dd>
 
 
 <dt id="arg-flow">flow<a class="anchor" aria-label="anchor" href="#arg-flow"></a></dt>
 <dd><p><code>"natural"</code> (default): every band reads in the same direction,
 like lines of text. <code>"snake"</code>: bands alternate direction, so the sequence
-runs on through each U-turn.</p></dd>
+runs on through each U-turn. Not used by the spiral and the meanders,
+which are one continuous ribbon.</p></dd>
 
 
 <dt id="arg-show-labels">show_labels<a class="anchor" aria-label="anchor" href="#arg-show-labels"></a></dt>
@@ -232,7 +248,8 @@ runs on through each U-turn.</p></dd>
 
 <dt id="arg-show-ticks">show_ticks<a class="anchor" aria-label="anchor" href="#arg-show-ticks"></a></dt>
 <dd><p>Draw ruler ticks at block boundaries, outside the bands
-(default <code>FALSE</code>).</p></dd>
+(default <code>FALSE</code>). On the spiral and the meanders the marks are faint
+lines across the ribbon instead, so nothing sticks out of its curves.</p></dd>
 
 
 <dt id="arg-tick-labels">tick_labels<a class="anchor" aria-label="anchor" href="#arg-tick-labels"></a></dt>
@@ -257,7 +274,9 @@ the labels at the changes of state.</p></dd>
 
 
 <dt id="arg-tick-length">tick_length<a class="anchor" aria-label="anchor" href="#arg-tick-length"></a></dt>
-<dd><p>Length of ticks in plot units (default 5).</p></dd>
+<dd><p>Length of ticks in plot units (default 5).
+Used on straight bands only: on the spiral and the meanders the marks
+are faint lines across the ribbon, with nothing outside it.</p></dd>
 
 
 <dt id="arg-tick-size">tick_size<a class="anchor" aria-label="anchor" href="#arg-tick-size"></a></dt>
@@ -329,7 +348,9 @@ band, for example a year.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Gabadinho, A., Ritschard, G., Müller, N. S., &amp; Studer, M. (2011).
+    <p>Hirose, S. (1993). <em>Biologically inspired robots: Snake-like locomotors
+and manipulators</em>. Oxford University Press.</p>
+<p>Gabadinho, A., Ritschard, G., Müller, N. S., &amp; Studer, M. (2011).
 Analyzing and visualizing state sequences in R with TraMineR.
 <em>Journal of Statistical Software</em>, 40(4), 1-37.
 <a href="https://doi.org/10.18637/jss.v040.i04" class="external-link">doi:10.18637/jss.v040.i04</a></p>
@@ -359,6 +380,20 @@ sequences; <code><a href="activity_snake.html">activity_snake()</a></code> for e
 <span class="r-in"><span>                  prob <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.8</span>, <span class="fl">0.2</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">sequence_snake</span><span class="op">(</span><span class="va">on_task</span>, style <span class="op">=</span> <span class="st">"rug"</span>, rows <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="sequence_snake-3.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The session as a spiral, wound outwards from the centre</span></span></span>
+<span class="r-in"><span><span class="fu">sequence_snake</span><span class="op">(</span><span class="va">actions</span>, orientation <span class="op">=</span> <span class="st">"spiral"</span>, show_state <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="sequence_snake-4.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># ... or as a meander; a smaller plot_width makes it lower</span></span></span>
+<span class="r-in"><span><span class="fu">sequence_snake</span><span class="op">(</span><span class="va">actions</span>, orientation <span class="op">=</span> <span class="st">"wave"</span>, show_state <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="sequence_snake-5.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu">sequence_snake</span><span class="op">(</span><span class="va">actions</span>, orientation <span class="op">=</span> <span class="st">"wave"</span>, rows <span class="op">=</span> <span class="fl">9</span>, plot_width <span class="op">=</span> <span class="fl">75</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="sequence_snake-6.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu">sequence_snake</span><span class="op">(</span><span class="va">actions</span>, orientation <span class="op">=</span> <span class="st">"zigzag"</span>, show_state <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="sequence_snake-7.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu">sequence_snake</span><span class="op">(</span><span class="va">actions</span>, orientation <span class="op">=</span> <span class="st">"serpent"</span>, show_state <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="sequence_snake-8.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

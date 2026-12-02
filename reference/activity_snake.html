@@ -12,8 +12,10 @@ band per day on a dark ribbon, with hourly gridlines, an hour axis, day
 labels carrying the day's total duration or number of events, and the
 clock time at each U-turn. Bands can alternate direction
 (flow = &quot;snake&quot;) so that time runs on through each U-turn, or all read
-in the same direction (flow = &quot;natural&quot;); the layout can be horizontal
-or vertical. It returns the layout invisibly as a snake_layout object.
+in the same direction (flow = &quot;natural&quot;); the layout can be horizontal,
+vertical, a spiral with one turn per day read like a clock face, or a
+meander across the page (a wave, a zigzag or a serpent), one stroke per
+day. It returns the layout invisibly as a snake_layout object.
 The display encodes the timing of events, not their values. For a
 continuous measurement through the day use line_snake(); for a sequence
 of categorical states use sequence_snake(); for ratings collected at each
@@ -31,8 +33,10 @@ band per day on a dark ribbon, with hourly gridlines, an hour axis, day
 labels carrying the day's total duration or number of events, and the
 clock time at each U-turn. Bands can alternate direction
 (flow = &quot;snake&quot;) so that time runs on through each U-turn, or all read
-in the same direction (flow = &quot;natural&quot;); the layout can be horizontal
-or vertical. It returns the layout invisibly as a snake_layout object.
+in the same direction (flow = &quot;natural&quot;); the layout can be horizontal,
+vertical, a spiral with one turn per day read like a clock face, or a
+meander across the page (a wave, a zigzag or a serpent), one stroke per
+day. It returns the layout invisibly as a snake_layout object.
 The display encodes the timing of events, not their values. For a
 continuous measurement through the day use line_snake(); for a sequence
 of categorical states use sequence_snake(); for ratings collected at each
@@ -45,7 +49,7 @@ draws one activity snake plot per group."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">snakeplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -101,8 +105,10 @@ band per day on a dark ribbon, with hourly gridlines, an hour axis, day
 labels carrying the day's total duration or number of events, and the
 clock time at each U-turn. Bands can alternate direction
 (<code>flow = "snake"</code>) so that time runs on through each U-turn, or all read
-in the same direction (<code>flow = "natural"</code>); the layout can be horizontal
-or vertical. It returns the layout invisibly as a <code>snake_layout</code> object.</p>
+in the same direction (<code>flow = "natural"</code>); the layout can be horizontal,
+vertical, a spiral with one turn per day read like a clock face, or a
+meander across the page (a wave, a zigzag or a serpent), one stroke per
+day. It returns the layout invisibly as a <code>snake_layout</code> object.</p>
 <p>The display encodes the timing of events, not their values. For a
 continuous measurement through the day use <code><a href="line_snake.html">line_snake()</a></code>; for a sequence
 of categorical states use <code><a href="sequence_snake.html">sequence_snake()</a></code>; for ratings collected at each
@@ -136,7 +142,7 @@ draws one activity snake plot per group.</p>
 <span>  label_color <span class="op">=</span> <span class="st">"#cccccc"</span>,</span>
 <span>  label_size <span class="op">=</span> <span class="fl">0.85</span>,</span>
 <span>  label_align <span class="op">=</span> <span class="st">"left"</span>,</span>
-<span>  orientation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"horizontal"</span>, <span class="st">"vertical"</span><span class="op">)</span>,</span>
+<span>  orientation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"horizontal"</span>, <span class="st">"vertical"</span>, <span class="st">"spiral"</span>, <span class="st">"wave"</span>, <span class="st">"zigzag"</span>, <span class="st">"serpent"</span><span class="op">)</span>,</span>
 <span>  start_from <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"left"</span>, <span class="st">"right"</span><span class="op">)</span>,</span>
 <span>  flow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"snake"</span>, <span class="st">"natural"</span><span class="op">)</span>,</span>
 <span>  day_format <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -176,7 +182,9 @@ POSIXct, the window is widened to whole hours covering all events.</p></dd>
 
 
 <dt id="arg-plot-width">plot_width<a class="anchor" aria-label="anchor" href="#arg-plot-width"></a></dt>
-<dd><p>Length of each band in plot units (default 500).</p></dd>
+<dd><p>Length of each band in plot units (default 500; for the
+meanders, where it sets their height, 130 for the wave, 150 for the
+zigzag and 200 for the serpent).</p></dd>
 
 
 <dt id="arg-band-color-event-color">band_color, event_color<a class="anchor" aria-label="anchor" href="#arg-band-color-event-color"></a></dt>
@@ -186,7 +194,8 @@ over days.</p></dd>
 
 
 <dt id="arg-arc-color">arc_color<a class="anchor" aria-label="anchor" href="#arg-arc-color"></a></dt>
-<dd><p>Color of the U-turns (default <code>"#2a2a3a"</code>).</p></dd>
+<dd><p>Color of the U-turns (default <code>"#2a2a3a"</code>); not used by
+the spiral and the meanders, whose turns are part of the ribbon.</p></dd>
 
 
 <dt id="arg-band-opacity-arc-opacity-event-opacity">band_opacity, arc_opacity, event_opacity<a class="anchor" aria-label="anchor" href="#arg-band-opacity-arc-opacity-event-opacity"></a></dt>
@@ -195,8 +204,8 @@ over days.</p></dd>
 
 
 <dt id="arg-tick-width">tick_width<a class="anchor" aria-label="anchor" href="#arg-tick-width"></a></dt>
-<dd><p>Minimum width of an event in plot units (default 1.5),
-which keeps instantaneous events visible.</p></dd>
+<dd><p>Minimum width of an event in plot units (default 1.5;
+3 for the spiral), which keeps instantaneous events visible.</p></dd>
 
 
 <dt id="arg-show-grid">show_grid<a class="anchor" aria-label="anchor" href="#arg-show-grid"></a></dt>
@@ -243,20 +252,40 @@ which keeps instantaneous events visible.</p></dd>
 
 <dt id="arg-orientation">orientation<a class="anchor" aria-label="anchor" href="#arg-orientation"></a></dt>
 <dd><p><code>"horizontal"</code> (default) for bands running across the
-page, or <code>"vertical"</code> for bands running down it. The vertical layout
-uses smaller sizes and margins for those arguments left at their
-defaults.</p></dd>
+page, <code>"vertical"</code> for bands running down it, or <code>"spiral"</code> for one
+continuous ribbon wound outwards from the centre, one turn per day. In
+the spiral each day's time window fills a full turn, so a given clock
+time lies on the same spoke in every turn; the hours are marked round the
+outside like a clock face, day labels follow the ribbon from 12 o'clock,
+and the label at 12 o'clock gives the clock time where one day's window
+ends and the next begins (<code>"12AM | 6AM"</code>). The meanders draw one ribbon
+that travels across the page, each day running from the apex of one turn
+to the apex of the next, alternately down and up, with time running on
+through the turns; the hours are marked beside the first day and the
+clock time at each turn marks the change of day. <code>"wave"</code> has vertical
+strokes between half-turns (at the shortest <code>plot_width</code>,
+<code>pi * (band_height + band_gap) / 2</code>, the strokes vanish and the ribbon is
+a pure wave); <code>"zigzag"</code> has slanted strokes joined by rounded corners
+(<code>plot_width</code> must exceed <code>2 * (band_height + band_gap)</code>); <code>"serpent"</code>
+bends like a slithering snake, following the serpenoid curve of Hirose
+(1993) (<code>plot_width</code> must be long enough for its bends to stay apart; the
+error message gives the minimum). A <code>plot_width</code> too short for the shape
+raises an error of class <code>snakeplot_bad_input</code>. The vertical, spiral and
+meander layouts use other sizes and margins for those arguments left at
+their defaults (the spiral: <code>band_gap = 6</code>, <code>tick_width = 3</code>).</p></dd>
 
 
 <dt id="arg-start-from">start_from<a class="anchor" aria-label="anchor" href="#arg-start-from"></a></dt>
 <dd><p>Side on which the first band starts: <code>"left"</code> (default)
-or <code>"right"</code>.</p></dd>
+or <code>"right"</code>. For the spiral, <code>"left"</code> winds clockwise and <code>"right"</code>
+anticlockwise; a meander starts on that side.</p></dd>
 
 
 <dt id="arg-flow">flow<a class="anchor" aria-label="anchor" href="#arg-flow"></a></dt>
 <dd><p><code>"snake"</code> (default): bands alternate direction, so time runs
 on through each U-turn. <code>"natural"</code>: every band reads in the same
-direction.</p></dd>
+direction. Not used by the spiral and the meanders, which are one
+continuous ribbon.</p></dd>
 
 
 <dt id="arg-day-format">day_format<a class="anchor" aria-label="anchor" href="#arg-day-format"></a></dt>
@@ -291,8 +320,15 @@ margins in plot units (default
 invisibly, an object of class <code>snake_layout</code>: a list describing the drawn
 geometry, with <code>bands</code> (a data frame with one row per day band giving its
 index, position, and drawing and reading direction), <code>arcs</code> (a list with
-one element per U-turn), <code>canvas</code> and <code>plot_area</code> (dimensions in plot
-units), <code>orientation</code>, <code>flow</code> and <code>params</code> (the sizes used).</p>
+one element per U-turn, empty for the spiral and the meanders), <code>canvas</code>
+and <code>plot_area</code>
+(dimensions in plot units), <code>orientation</code>, <code>flow</code> and <code>params</code> (the
+sizes used). See <code><a href="as.data.frame.snake_layout.html">as.data.frame.snake_layout()</a></code> for the band table.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Hirose, S. (1993). <em>Biologically inspired robots: Snake-like locomotors
+and manipulators</em>. Oxford University Press.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -317,6 +353,16 @@ at each prompt; <code><a href="facet_snake.html">facet_snake()</a></code> for on
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">activity_snake</span><span class="op">(</span><span class="va">sessions</span>, event_color <span class="op">=</span> <span class="st">"#E69F00"</span>, flow <span class="op">=</span> <span class="st">"natural"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="activity_snake-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The same sessions as a spiral: one turn per day, read like a clock</span></span></span>
+<span class="r-in"><span><span class="fu">activity_snake</span><span class="op">(</span><span class="va">sessions</span>, event_color <span class="op">=</span> <span class="st">"#E69F00"</span>, orientation <span class="op">=</span> <span class="st">"spiral"</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="activity_snake-3.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># ... or as a meander, one stroke per day</span></span></span>
+<span class="r-in"><span><span class="fu">activity_snake</span><span class="op">(</span><span class="va">sessions</span>, event_color <span class="op">=</span> <span class="st">"#E69F00"</span>, orientation <span class="op">=</span> <span class="st">"wave"</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="activity_snake-4.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu">activity_snake</span><span class="op">(</span><span class="va">sessions</span>, event_color <span class="op">=</span> <span class="st">"#E69F00"</span>, orientation <span class="op">=</span> <span class="st">"serpent"</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="activity_snake-5.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

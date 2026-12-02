@@ -37,7 +37,7 @@ many sequences use multi_snake()."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">snakeplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -109,8 +109,8 @@ many sequences use <code><a href="multi_snake.html">multi_snake()</a></code>.</p
 <span>  band_gap <span class="op">=</span> <span class="fl">30</span>,</span>
 <span>  plot_width <span class="op">=</span> <span class="fl">500</span>,</span>
 <span>  margin <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>top <span class="op">=</span> <span class="fl">35</span>, right <span class="op">=</span> <span class="fl">10</span>, bottom <span class="op">=</span> <span class="fl">65</span>, left <span class="op">=</span> <span class="fl">20</span><span class="op">)</span>,</span>
-<span>  orientation <span class="op">=</span> <span class="st">"horizontal"</span>,</span>
-<span>  start_from <span class="op">=</span> <span class="st">"left"</span>,</span>
+<span>  orientation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"horizontal"</span>, <span class="st">"vertical"</span>, <span class="st">"spiral"</span>, <span class="st">"wave"</span>, <span class="st">"zigzag"</span>, <span class="st">"serpent"</span><span class="op">)</span>,</span>
+<span>  start_from <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"left"</span>, <span class="st">"right"</span><span class="op">)</span>,</span>
 <span>  flow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"natural"</span>, <span class="st">"snake"</span><span class="op">)</span>,</span>
 <span>  show_labels <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  show_legend <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -170,11 +170,14 @@ positions for vector input.</p></dd>
 
 <dt id="arg-band-gap">band_gap<a class="anchor" aria-label="anchor" href="#arg-band-gap"></a></dt>
 <dd><p>Gap between bands in plot units (default 30, which leaves
-room for the year labels).</p></dd>
+room for the year labels; 14 for the spiral and 18 for the meanders,
+which place them elsewhere).</p></dd>
 
 
 <dt id="arg-plot-width">plot_width<a class="anchor" aria-label="anchor" href="#arg-plot-width"></a></dt>
-<dd><p>Length of each band in plot units (default 500).</p></dd>
+<dd><p>Length of each band in plot units (default 500; for the
+meanders, where it sets their height, 130 for the wave, 150 for the
+zigzag and 200 for the serpent).</p></dd>
 
 
 <dt id="arg-margin">margin<a class="anchor" aria-label="anchor" href="#arg-margin"></a></dt>
@@ -186,18 +189,32 @@ margins in plot units (default
 <dt id="arg-orientation">orientation<a class="anchor" aria-label="anchor" href="#arg-orientation"></a></dt>
 <dd><p><code>"horizontal"</code> (default). <code>"vertical"</code> turns the bands
 into columns but places the blocks across each column rather than along
-it, so the horizontal layout is recommended.</p></dd>
+it, so the horizontal layout is recommended. <code>"spiral"</code> winds the
+sequence into one continuous ribbon from the centre outwards, <code>rows</code>
+turns long, every block spanning the same angle; with <code>tick_labels</code> such
+as <code>month.abb</code> the marks are shared by all turns and labelled once round
+the outside, and band labels follow the ribbon from 12 o'clock. The
+meanders travel across the page instead, one stroke per band,
+alternately down and up, with band labels beyond the turns and
+<code>tick_labels</code> beside the first stroke: <code>"wave"</code> (vertical strokes between
+half-turns; a pure wave at <code>plot_width = pi * (band_height + band_gap) / 2</code>), <code>"zigzag"</code> (slanted strokes, rounded corners) and <code>"serpent"</code> (the
+bends of a slithering snake, after Hirose, 1993). <code>plot_width</code> sets
+their height; a value too short for the shape raises an error of class
+<code>snakeplot_bad_input</code>. When left at their defaults, the spiral uses
+<code>band_gap = 10</code> and narrow side margins.</p></dd>
 
 
 <dt id="arg-start-from">start_from<a class="anchor" aria-label="anchor" href="#arg-start-from"></a></dt>
 <dd><p>Side on which the first band starts: <code>"left"</code> (default)
-or <code>"right"</code>.</p></dd>
+or <code>"right"</code>. For the spiral, <code>"left"</code> winds clockwise and <code>"right"</code>
+anticlockwise; a meander starts on that side.</p></dd>
 
 
 <dt id="arg-flow">flow<a class="anchor" aria-label="anchor" href="#arg-flow"></a></dt>
 <dd><p><code>"natural"</code> (default): every band reads in the same direction,
 like lines of text. <code>"snake"</code>: bands alternate direction, so the sequence
-runs on through each U-turn.</p></dd>
+runs on through each U-turn. Not used by the spiral and the meanders,
+which are one continuous ribbon.</p></dd>
 
 
 <dt id="arg-show-labels">show_labels<a class="anchor" aria-label="anchor" href="#arg-show-labels"></a></dt>
@@ -225,7 +242,8 @@ runs on through each U-turn.</p></dd>
 
 <dt id="arg-show-ticks">show_ticks<a class="anchor" aria-label="anchor" href="#arg-show-ticks"></a></dt>
 <dd><p>Draw ruler ticks at block boundaries, outside the bands
-(default <code>FALSE</code>).</p></dd>
+(default <code>FALSE</code>). On the spiral and the meanders the marks are faint
+lines across the ribbon instead, so nothing sticks out of its curves.</p></dd>
 
 
 <dt id="arg-tick-labels">tick_labels<a class="anchor" aria-label="anchor" href="#arg-tick-labels"></a></dt>
@@ -251,7 +269,9 @@ the labels at the changes of state.</p></dd>
 
 
 <dt id="arg-tick-length">tick_length<a class="anchor" aria-label="anchor" href="#arg-tick-length"></a></dt>
-<dd><p>Length of ticks in plot units (default 6).</p></dd>
+<dd><p>Length of ticks in plot units (default 6).
+Used on straight bands only: on the spiral and the meanders the marks
+are faint lines across the ribbon, with nothing outside it.</p></dd>
 
 
 <dt id="arg-tick-size">tick_size<a class="anchor" aria-label="anchor" href="#arg-tick-size"></a></dt>
@@ -322,6 +342,16 @@ many sequences; <code><a href="activity_snake.html">activity_snake()</a></code> 
 <span class="r-in"><span>                 times <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">3</span>, <span class="fl">2</span>, <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">timeline_snake</span><span class="op">(</span><span class="va">schooling</span>, rows <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="timeline_snake-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A calendar spiral: one turn per year, the months round the outside</span></span></span>
+<span class="r-in"><span><span class="va">phases</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  role  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PhD student"</span>, <span class="st">"Postdoc"</span>, <span class="st">"Lecturer"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2016-01"</span>, <span class="st">"2019-07"</span>, <span class="st">"2021-09"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  end   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2019-06"</span>, <span class="st">"2021-08"</span>, <span class="st">"2025-12"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">timeline_snake</span><span class="op">(</span><span class="va">phases</span>, rows <span class="op">=</span> <span class="fl">10</span>, tick_labels <span class="op">=</span> <span class="va">month.abb</span>,</span></span>
+<span class="r-in"><span>               orientation <span class="op">=</span> <span class="st">"spiral"</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="timeline_snake-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

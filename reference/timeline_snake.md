@@ -34,8 +34,8 @@ timeline_snake(
   band_gap = 30,
   plot_width = 500,
   margin = c(top = 35, right = 10, bottom = 65, left = 20),
-  orientation = "horizontal",
-  start_from = "left",
+  orientation = c("horizontal", "vertical", "spiral", "wave", "zigzag", "serpent"),
+  start_from = c("left", "right"),
   flow = c("natural", "snake"),
   show_labels = FALSE,
   show_legend = TRUE,
@@ -94,11 +94,14 @@ timeline_snake(
 - band_gap:
 
   Gap between bands in plot units (default 30, which leaves room for the
-  year labels).
+  year labels; 14 for the spiral and 18 for the meanders, which place
+  them elsewhere).
 
 - plot_width:
 
-  Length of each band in plot units (default 500).
+  Length of each band in plot units (default 500; for the meanders,
+  where it sets their height, 130 for the wave, 150 for the zigzag and
+  200 for the serpent).
 
 - margin:
 
@@ -110,17 +113,34 @@ timeline_snake(
 
   `"horizontal"` (default). `"vertical"` turns the bands into columns
   but places the blocks across each column rather than along it, so the
-  horizontal layout is recommended.
+  horizontal layout is recommended. `"spiral"` winds the sequence into
+  one continuous ribbon from the centre outwards, `rows` turns long,
+  every block spanning the same angle; with `tick_labels` such as
+  `month.abb` the marks are shared by all turns and labelled once round
+  the outside, and band labels follow the ribbon from 12 o'clock. The
+  meanders travel across the page instead, one stroke per band,
+  alternately down and up, with band labels beyond the turns and
+  `tick_labels` beside the first stroke: `"wave"` (vertical strokes
+  between half-turns; a pure wave at
+  `plot_width = pi * (band_height + band_gap) / 2`), `"zigzag"` (slanted
+  strokes, rounded corners) and `"serpent"` (the bends of a slithering
+  snake, after Hirose, 1993). `plot_width` sets their height; a value
+  too short for the shape raises an error of class
+  `snakeplot_bad_input`. When left at their defaults, the spiral uses
+  `band_gap = 10` and narrow side margins.
 
 - start_from:
 
   Side on which the first band starts: `"left"` (default) or `"right"`.
+  For the spiral, `"left"` winds clockwise and `"right"` anticlockwise;
+  a meander starts on that side.
 
 - flow:
 
   `"natural"` (default): every band reads in the same direction, like
   lines of text. `"snake"`: bands alternate direction, so the sequence
-  runs on through each U-turn.
+  runs on through each U-turn. Not used by the spiral and the meanders,
+  which are one continuous ribbon.
 
 - show_labels:
 
@@ -146,7 +166,8 @@ timeline_snake(
 - show_ticks:
 
   Draw ruler ticks at block boundaries, outside the bands (default
-  `FALSE`).
+  `FALSE`). On the spiral and the meanders the marks are faint lines
+  across the ribbon instead, so nothing sticks out of its curves.
 
 - tick_labels:
 
@@ -172,7 +193,9 @@ timeline_snake(
 
 - tick_length:
 
-  Length of ticks in plot units (default 6).
+  Length of ticks in plot units (default 6). Used on straight bands
+  only: on the spiral and the meanders the marks are faint lines across
+  the ribbon, with nothing outside it.
 
 - tick_size:
 
@@ -242,5 +265,15 @@ timeline_snake(career)
 schooling <- rep(c("School", "Bachelor", "Master", "Work"),
                  times = c(12, 3, 2, 8))
 timeline_snake(schooling, rows = 3)
+
+
+# A calendar spiral: one turn per year, the months round the outside
+phases <- data.frame(
+  role  = c("PhD student", "Postdoc", "Lecturer"),
+  start = c("2016-01", "2019-07", "2021-09"),
+  end   = c("2019-06", "2021-08", "2025-12")
+)
+timeline_snake(phases, rows = 10, tick_labels = month.abb,
+               orientation = "spiral")
 
 ```

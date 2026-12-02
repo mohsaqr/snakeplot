@@ -13,7 +13,7 @@ invisibly as a snake_layout object."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">snakeplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -104,7 +104,17 @@ generic.</p></dd>
 (band index from 0), <code>y_center</code>, <code>y_top</code>, <code>y_bottom</code>, <code>x_left</code>,
 <code>x_right</code> (plot units), <code>direction</code> (<code>"ltr"</code> or <code>"rtl"</code>, the direction
 of the U-turn geometry) and <code>read_direction</code> (the direction in which the
-band's content is read).</p></li>
+band's content is read). For a spiral (<code>orientation = "spiral"</code>) one
+row per turn, with columns <code>i</code>, <code>r_start</code> and <code>r_end</code> (radius of the
+ribbon's centre line where the turn starts and ends, in plot units),
+<code>theta_start</code> and <code>theta_end</code> (angle travelled, in radians, from 0 at
+12 o'clock), and <code>direction</code> and <code>read_direction</code> (<code>"cw"</code> clockwise or
+<code>"ccw"</code> anticlockwise). For a wave (<code>orientation = "wave"</code>) one row
+per stroke, with columns <code>i</code>, <code>x_center</code>, <code>y_top</code>, <code>y_bottom</code> (the
+straight part of the stroke, in plot units), and <code>direction</code> and
+<code>read_direction</code> (<code>"ttb"</code> down or <code>"btt"</code> up). A zigzag or serpent has
+the same columns, with <code>x_center</code> the middle of the band and <code>y_top</code>,
+<code>y_bottom</code> the highest and lowest points of the ribbon's centre line.</p></li>
 <li><p><code>"correlations"</code>: one row per U-turn with columns <code>from</code>, <code>to</code> (item
 names), <code>r</code> (Pearson correlation across the respondents who answered
 both items) and <code>n</code> (their number); available for
@@ -152,6 +162,27 @@ drawn with <code>arc_fill = "correlation"</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 8  7      366   352      380    143     643       rtl            rtl</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 9  8      412   398      426    143     643       ltr            ltr</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10 9      458   444      472    143     643       rtl            rtl</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The turns of a spiral</span></span></span>
+<span class="r-in"><span><span class="va">beeps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">ema_beeps</span>, <span class="va">id</span> <span class="op">==</span> <span class="st">"xcVDLRQOwn"</span>, select <span class="op">=</span> <span class="va">start_time</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">spiral</span> <span class="op">&lt;-</span> <span class="fu"><a href="activity_snake.html">activity_snake</a></span><span class="op">(</span><span class="va">beeps</span>, orientation <span class="op">=</span> <span class="st">"spiral"</span>, show_total <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="as.data.frame.snake_layout-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">spiral</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     i   r_start    r_end theta_start theta_end direction read_direction</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0  79.57747 113.5775    0.000000  6.283185        cw             cw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   1 113.57747 147.5775    6.283185 12.566371        cw             cw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   2 147.57747 181.5775   12.566371 18.849556        cw             cw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   3 181.57747 215.5775   18.849556 25.132741        cw             cw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   4 215.57747 249.5775   25.132741 31.415927        cw             cw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   5 249.57747 283.5775   31.415927 37.699112        cw             cw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7   6 283.57747 317.5775   37.699112 43.982297        cw             cw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8   7 317.57747 351.5775   43.982297 50.265482        cw             cw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9   8 351.57747 385.5775   50.265482 56.548668        cw             cw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10  9 385.57747 419.5775   56.548668 62.831853        cw             cw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 10 419.57747 453.5775   62.831853 69.115038        cw             cw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 11 453.57747 487.5775   69.115038 75.398224        cw             cw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 12 487.57747 521.5775   75.398224 81.681409        cw             cw</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 13 521.57747 555.5775   81.681409 87.964594        cw             cw</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

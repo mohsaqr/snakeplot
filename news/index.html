@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">snakeplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,7 +49,25 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.4.0" id="snakeplot-040">snakeplot 0.4.0<a class="anchor" aria-label="anchor" href="#snakeplot-040"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.4.1" id="snakeplot-041">snakeplot 0.4.1<a class="anchor" aria-label="anchor" href="#snakeplot-041"></a></h2>
+<div class="section level3">
+<h3 id="new-features-0-4-1">New features<a class="anchor" aria-label="anchor" href="#new-features-0-4-1"></a></h3>
+<ul><li>
+<code><a href="../reference/activity_snake.html">activity_snake()</a></code>, <code><a href="../reference/sequence_snake.html">sequence_snake()</a></code> and <code><a href="../reference/timeline_snake.html">timeline_snake()</a></code> draw a spiral with <code>orientation = "spiral"</code>: the bands are wound into one continuous ribbon from the centre outwards, one turn per band, with no U-turns. Every turn spans the same angle, so the same position lies on the same spoke in every turn.
+<ul><li>In <code><a href="../reference/activity_snake.html">activity_snake()</a></code> each day is one turn, read like a clock face: the hours are marked round the outside, and the label at 12 o’clock gives the clock time where one day’s window ends and the next begins.</li>
+<li>On the spiral and the meanders the ruler marks (<code>show_ticks</code>, <code>tick_labels</code>) are faint lines across the ribbon; no strokes stick out of it.</li>
+<li>In <code><a href="../reference/sequence_snake.html">sequence_snake()</a></code> and <code><a href="../reference/timeline_snake.html">timeline_snake()</a></code>, <code>tick_labels</code> such as <code>month.abb</code> are labelled once round the outside, so one turn per year gives a calendar spiral. State names and transition labels follow the curve of the ribbon.</li>
+<li>
+<code>start_from = "left"</code> winds clockwise, <code>"right"</code> anticlockwise; <code>flow</code> has no effect, since every turn runs the same way.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> of a spiral’s layout gives one row per turn with its radii and angles.</li>
+</ul></li>
+<li>The same functions draw a wave with <code>orientation = "wave"</code>: one ribbon that meanders across the page, each band a vertical stroke between two half-turns, alternately down and up, with the data running on through the turns. <code>plot_width</code> sets the wave’s height, from tall strokes down to a pure wave at <code>pi * (band_height + band_gap) / 2</code>; a shorter <code>plot_width</code> raises an error of class <code>snakeplot_bad_input</code>. Band labels sit beyond the turns; hours (<code><a href="../reference/activity_snake.html">activity_snake()</a></code>) and <code>tick_labels</code> are marked beside the first stroke.</li>
+<li>Two more meanders, <code>orientation = "zigzag"</code> (slanted strokes joined by rounded corners) and <code>orientation = "serpent"</code> (the bends of a slithering snake, following the serpenoid curve of Hirose, 1993), work in the same way. Each band is <code>plot_width</code> long along the ribbon; a value too short for the shape raises <code>snakeplot_bad_input</code> with the minimum.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.0" id="snakeplot-040">snakeplot 0.4.0<a class="anchor" aria-label="anchor" href="#snakeplot-040"></a></h2><p class="text-muted">CRAN release: 2026-11-17</p>
 <div class="section level3">
 <h3 id="changes-0-4-0">Changes<a class="anchor" aria-label="anchor" href="#changes-0-4-0"></a></h3>
 <ul><li>The correlation arcs of <code>survey_snake(arc_fill = "correlation")</code> are now computed from respondent-level rows: Pearson r between adjacent items across the respondents who answered both (pairwise-complete), <code>NA</code> when fewer than three did or either item is constant among them. Previously they were computed from the response counts.</li>

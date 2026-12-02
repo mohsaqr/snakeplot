@@ -35,8 +35,8 @@ sequence_snake(
   band_gap = 18,
   plot_width = 500,
   margin = c(top = 30, right = 10, bottom = 50, left = 80),
-  orientation = "horizontal",
-  start_from = "left",
+  orientation = c("horizontal", "vertical", "spiral", "wave", "zigzag", "serpent"),
+  start_from = c("left", "right"),
   flow = c("natural", "snake"),
   show_labels = TRUE,
   show_legend = TRUE,
@@ -100,7 +100,9 @@ sequence_snake(
 
 - plot_width:
 
-  Length of each band in plot units (default 500).
+  Length of each band in plot units (default 500; for the meanders,
+  where it sets their height, 130 for the wave, 150 for the zigzag and
+  200 for the serpent).
 
 - margin:
 
@@ -112,17 +114,34 @@ sequence_snake(
 
   `"horizontal"` (default). `"vertical"` turns the bands into columns
   but places the blocks across each column rather than along it, so the
-  horizontal layout is recommended.
+  horizontal layout is recommended. `"spiral"` winds the sequence into
+  one continuous ribbon from the centre outwards, `rows` turns long,
+  every block spanning the same angle; with `tick_labels` such as
+  `month.abb` the marks are shared by all turns and labelled once round
+  the outside, and band labels follow the ribbon from 12 o'clock. The
+  meanders travel across the page instead, one stroke per band,
+  alternately down and up, with band labels beyond the turns and
+  `tick_labels` beside the first stroke: `"wave"` (vertical strokes
+  between half-turns; a pure wave at
+  `plot_width = pi * (band_height + band_gap) / 2`), `"zigzag"` (slanted
+  strokes, rounded corners) and `"serpent"` (the bends of a slithering
+  snake, after Hirose, 1993). `plot_width` sets their height; a value
+  too short for the shape raises an error of class
+  `snakeplot_bad_input`. When left at their defaults, the spiral uses
+  `band_gap = 10` and narrow side margins.
 
 - start_from:
 
   Side on which the first band starts: `"left"` (default) or `"right"`.
+  For the spiral, `"left"` winds clockwise and `"right"` anticlockwise;
+  a meander starts on that side.
 
 - flow:
 
   `"natural"` (default): every band reads in the same direction, like
   lines of text. `"snake"`: bands alternate direction, so the sequence
-  runs on through each U-turn.
+  runs on through each U-turn. Not used by the spiral and the meanders,
+  which are one continuous ribbon.
 
 - show_labels:
 
@@ -147,7 +166,8 @@ sequence_snake(
 - show_ticks:
 
   Draw ruler ticks at block boundaries, outside the bands (default
-  `FALSE`).
+  `FALSE`). On the spiral and the meanders the marks are faint lines
+  across the ribbon instead, so nothing sticks out of its curves.
 
 - tick_labels:
 
@@ -172,7 +192,9 @@ sequence_snake(
 
 - tick_length:
 
-  Length of ticks in plot units (default 5).
+  Length of ticks in plot units (default 5). Used on straight bands
+  only: on the spiral and the meanders the marks are faint lines across
+  the ribbon, with nothing outside it.
 
 - tick_size:
 
@@ -239,6 +261,9 @@ invisibly.
 
 ## References
 
+Hirose, S. (1993). *Biologically inspired robots: Snake-like locomotors
+and manipulators*. Oxford University Press.
+
 Gabadinho, A., Ritschard, G., Müller, N. S., & Studer, M. (2011).
 Analyzing and visualizing state sequences in R with TraMineR. *Journal
 of Statistical Software*, 40(4), 1-37.
@@ -272,5 +297,19 @@ sequence_snake(actions, rows = 5, flow = "snake", show_state = TRUE,
 on_task <- sample(c("On task", "Off task"), 400, replace = TRUE,
                   prob = c(0.8, 0.2))
 sequence_snake(on_task, style = "rug", rows = 8)
+
+
+# The session as a spiral, wound outwards from the centre
+sequence_snake(actions, orientation = "spiral", show_state = TRUE)
+
+
+# ... or as a meander; a smaller plot_width makes it lower
+sequence_snake(actions, orientation = "wave", show_state = TRUE)
+
+sequence_snake(actions, orientation = "wave", rows = 9, plot_width = 75)
+
+sequence_snake(actions, orientation = "zigzag", show_state = TRUE)
+
+sequence_snake(actions, orientation = "serpent", show_state = TRUE)
 
 ```
