@@ -5,6 +5,10 @@
 #' @return The previous par settings (for on.exit restoration).
 #' @noRd
 setup_canvas <- function(layout, bg = "white") {
+  # Checked before par() is touched: a failure after it would leave the
+  # session with zero margins and clipping off, with nothing to restore them.
+  stopifnot("the plot has no finite size" =
+              all(is.finite(c(layout$canvas$width, layout$canvas$height))))
   op <- par(mar = c(0, 0, 0, 0), bg = bg, xpd = TRUE)
   plot.new()
   plot.window(

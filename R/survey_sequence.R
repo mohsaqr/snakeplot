@@ -135,6 +135,12 @@ survey_sequence <- function(counts, labels = NULL, levels = NULL,
 
   # Proportions
   row_totals <- rowSums(counts)
+  # A bar of proportions cannot be drawn for an item nobody answered.
+  if (any(row_totals == 0)) {
+    stop(errorCondition(
+      "Every item needs at least one response; some rows of 'counts' sum to 0.",
+      class = "snakeplot_empty_item", call = NULL))
+  }
   props <- counts / row_totals  # each row sums to 1
 
   # Sort
@@ -142,14 +148,7 @@ survey_sequence <- function(counts, labels = NULL, levels = NULL,
   item_means <- vapply(seq_len(n_items), function(i) {
     stats::weighted.mean(level_vals, counts[i, ])
   }, numeric(1))
-  net_scores <- if (n_levels >= 4) {
-    mid <- ceiling(n_levels / 2)
-    neg <- rowSums(counts[, seq_len(mid - 1L), drop = FALSE])
-    pos <- rowSums(counts[, seq(mid + 1L, n_levels), drop = FALSE])
-    (pos - neg) / row_totals
-  } else {
-    item_means
-  }
+  net_scores <- if (n_levels >= 4) net_score(counts) else item_means
   item_order <- switch(sort_by,
     none = seq_len(n_items),
     mean = order(item_means),

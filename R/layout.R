@@ -26,7 +26,13 @@ compute_snake_layout <- function(n_bands, band_height = 28, band_gap = 18,
                                  start_from = "left",
                                  flow = c("snake", "natural")) {
   flow <- match.arg(flow)
-  stopifnot(n_bands >= 1L)
+  stopifnot(
+    "there is nothing to draw: the data give no band" = n_bands >= 1L,
+    "`margin` must be a named numeric vector: top, right, bottom, left" =
+      is.numeric(margin) &&
+      all(c("top", "right", "bottom", "left") %in% names(margin)) &&
+      all(is.finite(margin[c("top", "right", "bottom", "left")]))
+  )
   if (identical(orientation, "spiral")) {
     return(compute_spiral_layout(n_bands, band_height, band_gap, plot_width,
                                  margin, start_from = start_from,

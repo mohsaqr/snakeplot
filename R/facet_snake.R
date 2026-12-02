@@ -45,8 +45,16 @@ facet_snake <- function(data, facet_var, FUN = activity_snake,
                         ncol = NULL, ...) {
   stopifnot(is.data.frame(data), facet_var %in% names(data))
 
-  groups <- unique(data[[facet_var]])
+  # Rows with no group belong to no panel (and `==` on NA would add an
+  # all-NA row to every panel).
+  groups <- unique(stats::na.omit(data[[facet_var]]))
   n_groups <- length(groups)
+  stopifnot(
+    "`data` has no row with a value in `facet_var`" = n_groups >= 1L,
+    "`FUN` must be a function" = is.function(FUN),
+    "`ncol` must be a single positive number" =
+      is.null(ncol) || (length(ncol) == 1L && is.finite(ncol) && ncol >= 1)
+  )
 
   if (is.null(ncol)) ncol <- n_groups
   nrow_grid <- ceiling(n_groups / ncol)
@@ -57,7 +65,7 @@ facet_snake <- function(data, facet_var, FUN = activity_snake,
   on.exit(par(op), add = TRUE)
 
   results <- lapply(groups, function(g) {
-    subset_data <- data[data[[facet_var]] == g, ]
+    subset_data <- data[which(data[[facet_var]] == g), ]
     # Drop the facet column to avoid confusion
     subset_data[[facet_var]] <- NULL
     FUN(subset_data, title = as.character(g), ...)

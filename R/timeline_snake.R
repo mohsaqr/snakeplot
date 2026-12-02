@@ -125,12 +125,14 @@ timeline_snake <- function(sequence,
   orientation <- match.arg(orientation)
   # A spiral shows each year twice across its diameter; the wide gap that
   # holds year labels between horizontal bands would make the ribbon thin.
-  if (orientation == "spiral" && band_gap == 30) band_gap <- 14
+  # missing(), not a comparison with the default: a band_gap the caller
+  # wrote out is kept.
+  default_gap <- missing(band_gap)
+  if (orientation == "spiral" && default_gap) band_gap <- 14
   # The meanders label their bands beyond the turns, not in the gaps.
   meander <- orientation %in% meander_shapes
-  if (meander && band_gap == 30) band_gap <- 18
-  if (meander &&
-      identical(margin, c(top = 35, right = 10, bottom = 65, left = 20))) {
+  if (meander && default_gap) band_gap <- 18
+  if (meander && missing(margin)) {
     margin <- meander_margin(match.arg(start_from))
     margin["bottom"] <- 65
   }
@@ -170,8 +172,18 @@ timeline_snake <- function(sequence,
       if (!is.null(parsed)) return(.local_date(parsed))
       as.Date(x) # nocov
     }
-    starts <- to_date(start_str)
-    ends   <- to_date(end_str)
+    # Every month a phase touches is one block: both dates are moved to the
+    # first of their month, so 15 Jan to 10 Mar is Jan, Feb, Mar. Stepping
+    # by month from the 15th stopped at 15 Feb, and from the 31st skipped
+    # February.
+    first_of_month <- function(d) as.Date(format(d, "%Y-%m-01"))
+    starts <- first_of_month(to_date(start_str))
+    ends   <- first_of_month(to_date(end_str))
+    stopifnot(
+      "every phase needs a start and an end date that can be read" =
+        !anyNA(starts) && !anyNA(ends),
+      "a phase cannot end before it starts" = all(ends >= starts)
+    )
 
     # Months per role (compute once, reuse sequences)
     month_seqs <- mapply(function(s, e) seq.Date(s, e, by = "month"),
@@ -188,7 +200,10 @@ timeline_snake <- function(sequence,
 
     # Auto transition labels from start dates (skip first role)
     if (is.null(transition_labels)) {
-      transition_labels <- format(starts[-1L], "%b %Y")
+      # One label per CHANGE of phase: two rows in a row with the same role
+      # are one phase, and sequence_snake() places labels at the changes.
+      changed <- roles[-1L] != roles[-length(roles)]
+      transition_labels <- format(starts[-1L][changed], "%b %Y")
     }
 
     # Auto rows: ~20 blocks per band

@@ -16,6 +16,7 @@ parse_time <- function(time, custom_format = NULL) {
   # Numeric — assume Unix timestamps
   if (is.numeric(time)) {
     # Auto-detect unit: seconds vs milliseconds vs microseconds
+    if (all(is.na(time))) return(NULL)
     med <- stats::median(abs(time), na.rm = TRUE)
     if (med > 1e15) {
       return(as.POSIXct(time / 1e6, origin = "1970-01-01"))
@@ -33,14 +34,19 @@ parse_time <- function(time, custom_format = NULL) {
   empty <- is.na(time) | !nzchar(time)
   if (all(empty)) return(NULL)
 
+  # A trailing Z marks UTC: when every value carries one, the clock is read in
+  # UTC instead of the session's time zone.
+  tz <- if (all(grepl("\\d[Zz]$", time[!empty]))) "UTC" else ""
+  n_values <- sum(!empty)
+
   # Strip trailing timezone letters (Z), milliseconds, trailing whitespace
   clean <- gsub("(\\.\\d{1,6})?[Zz]?\\s*$", "", time)
 
   # Try custom format first
 
   if (!is.null(custom_format)) {
-    parsed <- as.POSIXct(strptime(clean, format = custom_format))
-    if (sum(!is.na(parsed)) > sum(empty)) return(parsed)
+    parsed <- as.POSIXct(strptime(clean, format = custom_format, tz = tz))
+    if (sum(!is.na(parsed)) == n_values) return(parsed)
   }
 
   # Special case: YYYY-MM → append -01
@@ -51,6 +57,11 @@ parse_time <- function(time, custom_format = NULL) {
 
   # Comprehensive format list (adapted from tna::parse_time)
   formats <- c(
+    # With a UTC offset. These come first: strptime() ignores trailing
+    # characters, so the plain formats below would match and drop the offset.
+    "%Y-%m-%d %H:%M:%S%z", "%Y-%m-%d %H:%M%z",
+    "%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%dT%H:%M%z",
+
     # Standard YYYY-MM-DD with time
     "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M",
     "%Y/%m/%d %H:%M:%S", "%Y/%m/%d %H:%M",
@@ -58,9 +69,6 @@ parse_time <- function(time, custom_format = NULL) {
 
     # ISO 8601 with T separator
     "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M",
-
-    # With timezone offset
-    "%Y-%m-%d %H:%M:%S%z", "%Y-%m-%d %H:%M%z",
 
     # Compact (no separators)
     "%Y%m%d%H%M%S", "%Y%m%d%H%M",
@@ -91,13 +99,25 @@ parse_time <- function(time, custom_format = NULL) {
     "%b %d, %Y", "%B %d, %Y"
   )
 
+  # One format for the whole vector: the first that reads EVERY value with a
+  # plausible year. Accepting a format as soon as it read some values took
+  # day-first for c("01/13/2024", "02/01/2024") and returned NA and 2 January.
+  # If no format reads them all, the one that reads the most is used and the
+  # rest stay NA.
+  # A loop, not an apply: it stops at the first format that reads everything.
+  best <- NULL
+  best_ok <- 0L
   for (fmt in formats) {
-    parsed <- as.POSIXct(strptime(clean, format = fmt))
-    n_ok <- sum(!is.na(parsed))
-    if (n_ok > sum(empty)) {
-      # Sanity check: years should be in 1900-2100 range
-      years <- as.integer(format(parsed[!is.na(parsed)], "%Y"))
-      if (all(years >= 1900L & years <= 2100L)) return(parsed)
+    parsed <- as.POSIXct(strptime(clean, format = fmt, tz = tz))
+    ok <- !is.na(parsed)
+    n_ok <- sum(ok)
+    if (n_ok == 0L) next
+    years <- as.integer(format(parsed[ok], "%Y"))
+    if (!all(years >= 1900L & years <= 2100L)) next
+    if (n_ok == n_values) return(parsed)
+    if (n_ok > best_ok) {
+      best <- parsed
+      best_ok <- n_ok
     }
   }
 
@@ -110,7 +130,7 @@ parse_time <- function(time, custom_format = NULL) {
     if (med > 1e8) return(as.POSIXct(nums, origin = "1970-01-01"))
   }
 
-  NULL
+  best
 }
 
 #' Format minutes as human-readable duration
@@ -120,8 +140,10 @@ parse_time <- function(time, custom_format = NULL) {
 #' @noRd
 format_duration <- function(minutes) {
   stopifnot(is.numeric(minutes), length(minutes) == 1L, minutes >= 0)
-  h <- floor(minutes / 60)
-  m <- round(minutes %% 60)
+  # Round first, then split: 59.6 minutes is "1h 0m", not "60m".
+  total <- round(minutes)
+  h <- total %/% 60
+  m <- total %% 60
 
   if (h > 0) sprintf("%dh %dm", h, m) else sprintf("%dm", m)
 }
@@ -129,18 +151,49 @@ format_duration <- function(minutes) {
 #' Convert minutes-from-midnight to clock label
 #'
 #' @param minutes Numeric, minutes from midnight (0-1440).
-#' @return Character like "6AM", "12PM", "9PM".
+#' @return Character like "6AM", "12PM", "9PM"; off the hour, "6:30AM".
 #' @noRd
 minutes_to_label <- function(minutes) {
   stopifnot(is.numeric(minutes))
-  hours <- (minutes / 60) %% 24
-  vapply(hours, function(h) {
-    h_int <- floor(h)
-    if (h_int == 0 || h_int == 24) return("12AM")
-    if (h_int == 12) return("12PM")
-    if (h_int < 12) return(sprintf("%dAM", h_int))
-    sprintf("%dPM", h_int - 12L)
-  }, character(1))
+  total <- round(minutes) %% 1440
+  h <- total %/% 60
+  m <- total %% 60
+  h12 <- ifelse(h %% 12 == 0, 12, h %% 12)
+  suffix <- ifelse(h < 12, "AM", "PM")
+  as.character(ifelse(m == 0, sprintf("%d%s", h12, suffix),
+                      sprintf("%d:%02d%s", h12, m, suffix)))
+}
+
+#' Whole hours inside a time window
+#'
+#' @param day_start,day_end Window in minutes from midnight.
+#' @param by Step in minutes (60 for grid lines, 180 for axis labels).
+#' @return Numeric vector of minutes; empty when the window holds no whole
+#'   hour (06:10 to 06:50), where `seq()` would stop with "wrong sign".
+#' @noRd
+hour_marks <- function(day_start, day_end, by = 60) {
+  first <- ceiling(day_start / 60) * 60
+  last <- floor(day_end / 60) * 60
+  if (first > last) return(numeric(0))
+  seq(first, last, by = by)
+}
+
+#' Net score of each item: share above the middle minus share below it
+#'
+#' With an odd number of levels the middle one is neutral and counts for
+#' neither side; with an even number there is no neutral level and the lower
+#' half is set against the upper half.
+#'
+#' @param counts Numeric matrix, items in rows, levels in columns (low to
+#'   high).
+#' @return Numeric vector, one value per item, in \code{[-1, 1]}.
+#' @noRd
+net_score <- function(counts) {
+  n_levels <- ncol(counts)
+  half <- n_levels %/% 2L
+  neg <- rowSums(counts[, seq_len(half), drop = FALSE])
+  pos <- rowSums(counts[, n_levels - half + seq_len(half), drop = FALSE])
+  (pos - neg) / rowSums(counts)
 }
 
 #' Map time value to x-coordinate (horizontal bands)
@@ -383,20 +436,39 @@ coerce_survey_input <- function(counts, labels, levels) {
       length(unique(na.omit(col)))
     }, integer(1)))
 
-    if (all(is_raw) && nrow(counts) > n_unique_max * 2) {
+    # Factor or character columns can only be responses. Small whole numbers
+    # can be either: with few rows they are read as counts, and the reader is
+    # told, since ten respondents on a 1-5 scale look the same as a table.
+    is_text <- vapply(counts, function(col) {
+      is.factor(col) || is.character(col)
+    }, logical(1))
+    enough_rows <- nrow(counts) > n_unique_max * 2
+    if (all(is_raw) && !any(is_text) && !enough_rows) {
+      message(sprintf(paste(
+        "Note: `counts` read as a table of counts (%d items by %d levels).",
+        "If each row is a respondent, pass the answers as factors."),
+        nrow(counts), ncol(counts)))
+    }
+
+    if (all(is_raw) && (enough_rows || all(is_text))) {
       # Raw responses — tabulate each column
       all_levels <- if (!is.null(levels)) {
         levels
       } else {
-        # Use factor levels if any column is a factor, else sort unique values
-        first_factor <- which(vapply(counts, is.factor, logical(1)))[1]
-        if (!is.na(first_factor)) {
-          as.character(base::levels(counts[[first_factor]]))
+        # Factor levels in their own order (all factor columns, not only the
+        # first), then any other value seen; without factors, the values
+        # sorted, as numbers when they all are ("10" after "9").
+        factor_levels <- unique(unlist(lapply(counts, function(col) {
+          if (is.factor(col)) base::levels(col) else NULL
+        })))
+        seen <- unique(unlist(lapply(counts, function(col) {
+          as.character(unique(na.omit(col)))
+        })))
+        if (length(factor_levels)) {
+          c(factor_levels, setdiff(seen, factor_levels))
         } else {
-          lvs <- sort(unique(unlist(lapply(counts, function(col) {
-            unique(na.omit(col))
-          }))))
-          as.character(lvs)
+          numeric_like <- grepl("^-?[0-9]+(\\.[0-9]+)?$", seen)
+          if (all(numeric_like)) seen[order(as.numeric(seen))] else sort(seen)
         }
       }
 
@@ -408,10 +480,23 @@ coerce_survey_input <- function(counts, labels, levels) {
                         total_na))
       }
 
-      count_mat <- t(vapply(counts, function(col) {
-        tbl <- table(factor(col, levels = all_levels))
-        as.integer(tbl)
-      }, integer(length(all_levels))))
+      # Responses that are not one of `levels` cannot be placed; say so.
+      n_outside <- sum(vapply(counts, function(col) {
+        sum(!is.na(col) & !(as.character(col) %in% as.character(all_levels)))
+      }, integer(1)))
+      if (n_outside > 0L) {
+        message(sprintf("Note: %d responses outside `levels` excluded",
+                        n_outside))
+      }
+
+      # matrix(), not t(vapply()): with one level vapply() returns a vector
+      # and the table would come out one row wide.
+      count_mat <- matrix(
+        unlist(lapply(counts, function(col) {
+          as.integer(table(factor(col, levels = all_levels)))
+        })),
+        nrow = ncol(counts), byrow = TRUE
+      )
 
       auto_labels <- if (!is.null(labels)) {
         labels
@@ -550,8 +635,14 @@ prepare_timestamps <- function(data, day_format = NULL) {
 
   # Day labels: auto-detect or use provided format
   if (is.null(day_format)) {
-    n_unique <- length(unique(dates))
-    day_format <- if (n_unique <= 7L) "%a" else "%Y-%m-%d"
+    # Weekday names only while they tell the days apart: two Mondays would
+    # otherwise share one band.
+    days <- unique(dates)
+    day_format <- if (anyDuplicated(format(days, "%a")) == 0L) {
+      "%a"
+    } else {
+      "%Y-%m-%d"
+    }
   }
   day_labels <- format(ts, day_format)
 
@@ -639,6 +730,15 @@ validate_survey_data <- function(counts, labels, levels) {
     }
   }
   if (!is.numeric(counts)) stop("'counts' must be numeric", call. = FALSE)
+  if (anyNA(counts) || any(counts < 0)) {
+    stop(errorCondition("'counts' must hold no NA and no negative value",
+                        class = "snakeplot_bad_counts", call = NULL))
+  }
+  if (ncol(counts) < 2L) {
+    stop(errorCondition(
+      "A survey plot needs at least two response levels; the data hold one.",
+      class = "snakeplot_one_level", call = NULL))
+  }
   if (nrow(counts) != length(labels)) {
     stop(sprintf("nrow(counts) = %d but length(labels) = %d; must match",
                  nrow(counts), length(labels)), call. = FALSE)

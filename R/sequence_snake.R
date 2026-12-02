@@ -246,15 +246,16 @@ sequence_snake <- function(sequence,
   # The spiral is centred, so no wide left margin, and shows each turn twice
   # across its diameter, so a narrower gap keeps it legible. The wave needs
   # room for its axis and strokes about half as long as a band. ---
-  default_margin <- identical(margin,
-                              c(top = 30, right = 10, bottom = 50, left = 80))
+  # missing(), not a comparison with the default value: band_gap = 18
+  # written out by the caller is a choice and is kept.
+  default_margin <- missing(margin)
   if (orientation == "spiral") {
     if (default_margin) margin <- c(top = 30, right = 20, bottom = 50, left = 20)
-    if (band_gap == 18) band_gap <- 10
+    if (missing(band_gap)) band_gap <- 10
   }
   if (orientation %in% meander_shapes) {
     if (default_margin) margin <- meander_margin(start_from)
-    if (plot_width == 500) plot_width <- meander_plot_width[[orientation]]
+    if (missing(plot_width)) plot_width <- meander_plot_width[[orientation]]
   }
 
   # --- Layout ---
@@ -422,10 +423,13 @@ sequence_snake <- function(sequence,
         }
         # Internal boundary ticks (skip first and last)
         int_x <- tk_x[-c(1L, length(tk_x))]
-        segments(int_x, b$y_top - tick_length, int_x, b$y_top,
-                 col = tick_color, lwd = 0.6)
-        segments(int_x, b$y_bottom, int_x, b$y_bottom + tick_length,
-                 col = tick_color, lwd = 0.6)
+        # (one label has no inner boundary, and segments() refuses an empty x)
+        if (length(int_x)) {
+          segments(int_x, b$y_top - tick_length, int_x, b$y_top,
+                   col = tick_color, lwd = 0.6)
+          segments(int_x, b$y_bottom, int_x, b$y_bottom + tick_length,
+                   col = tick_color, lwd = 0.6)
+        }
         # Labels centered between boundary ticks
         mid_x <- (tk_x[-length(tk_x)] + tk_x[-1L]) / 2
         text(mid_x, b$y_bottom + tick_length + 5, tick_labels,

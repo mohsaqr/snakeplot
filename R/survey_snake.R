@@ -238,20 +238,32 @@ survey_snake <- function(counts, labels = NULL, levels = NULL,
 
     # Store per-day value + time info for tick positioning
     esm_time_info <- lapply(unique_days, function(dy) {
-      mask <- day_col == dy & !is.na(vals)
+      mask <- !is.na(day_col) & day_col == dy & !is.na(vals)
       ti <- list(values = vals[mask])
       ti$time_frac <- if (!is.null(tod)) tod[mask] else NULL
       ti
     })
 
     # Build counts matrix: rows = days, cols = response levels
-    all_vals <- vals[!is.na(vals)]
+    all_vals <- vals[!is.na(vals) & !is.na(day_col)]
     esm_levels <- sort(unique(all_vals))
+    # Each response's POSITION among the levels: what its colour is looked up
+    # by (the raw value is only a position when the values are 1..k).
+    esm_time_info <- lapply(esm_time_info, function(ti) {
+      ti$pos <- match(ti$values, esm_levels)
+      ti
+    })
     count_mat <- t(vapply(esm_time_info, function(x) {
       tbl <- table(factor(x$values, levels = esm_levels))
       as.integer(tbl)
     }, integer(length(esm_levels))))
-    rownames(count_mat) <- paste0("Day ", seq_along(unique_days))
+    # Bands are named after the day VALUES (day 4 stays "Day 4" when day 3
+    # has no data), not after their rank.
+    rownames(count_mat) <- if (is.numeric(unique_days)) {
+      paste0("Day ", unique_days)
+    } else {
+      as.character(unique_days)
+    }
     counts <- count_mat
     labels <- rownames(count_mat)
     levels <- as.character(esm_levels)
@@ -296,6 +308,10 @@ survey_snake <- function(counts, labels = NULL, levels = NULL,
     facet_margin <- c(top = 30, right = 10, bottom = 30, left = 100)
     cl[["margin"]] <- facet_margin
 
+    # The caller's frame, taken here: inside the closure below parent.frame()
+    # is this function, and the caller's own variables (colors = pal) are
+    # not found.
+    caller <- parent.frame()
     layouts <- lapply(names(groups), function(nm) {
       grp_df <- counts[, groups[[nm]], drop = FALSE]
       # Clean column names: strip prefix + separator (Emo_Happy → Happy)
@@ -305,7 +321,7 @@ survey_snake <- function(counts, labels = NULL, levels = NULL,
       names(grp_df) <- clean
       cl[["counts"]] <- grp_df
       cl[["title"]]  <- nm
-      eval(cl, parent.frame(2L))
+      eval(cl, caller)
     })
     names(layouts) <- names(groups)
 
@@ -324,7 +340,13 @@ survey_snake <- function(counts, labels = NULL, levels = NULL,
           f_levels <- as.character(level_labels)
         } else {
           f_levels <- vapply(f_levels, function(lv) {
-            if (lv %in% names(level_labels)) level_labels[[lv]] else lv
+            # by NAME: a numeric level would otherwise index by position
+            key <- as.character(lv)
+            if (key %in% names(level_labels)) {
+              as.character(level_labels[[key]])
+            } else {
+              key
+            }
           }, character(1), USE.NAMES = FALSE)
         }
       }
@@ -380,7 +402,13 @@ survey_snake <- function(counts, labels = NULL, levels = NULL,
       levels <- as.character(level_labels)
     } else {
       levels <- vapply(levels, function(lv) {
-        if (lv %in% names(level_labels)) level_labels[[lv]] else lv
+        # by NAME: a numeric level would otherwise index by position
+        key <- as.character(lv)
+        if (key %in% names(level_labels)) {
+          as.character(level_labels[[key]])
+        } else {
+          key
+        }
       }, character(1), USE.NAMES = FALSE)
     }
   }
@@ -436,14 +464,7 @@ survey_snake <- function(counts, labels = NULL, levels = NULL,
 
   # Net score: (agree + strongly agree) - (disagree + strongly disagree)
   # Assuming first levels are negative, last are positive
-  net_scores <- if (n_levels >= 4) {
-    mid <- ceiling(n_levels / 2)
-    neg <- rowSums(counts[, seq_len(mid - 1L), drop = FALSE])
-    pos <- rowSums(counts[, seq(mid + 1L, n_levels), drop = FALSE])
-    (pos - neg) / row_totals
-  } else {
-    item_means
-  }
+  net_scores <- if (n_levels >= 4) net_score(counts) else item_means
 
   # Sort
   item_order <- switch(sort_by,
@@ -456,6 +477,8 @@ survey_snake <- function(counts, labels = NULL, levels = NULL,
   item_means  <- item_means[item_order]
   item_medians <- item_medians[item_order]
   if (!is.null(scores)) scores <- scores[, item_order, drop = FALSE]
+  # The daily ticks follow their band when the bands are sorted.
+  if (!is.null(esm_time_info)) esm_time_info <- esm_time_info[item_order]
 
   # Adjust margins for legend
   if (show_legend) margin["bottom"] <- margin["bottom"] + 15
@@ -670,7 +693,7 @@ survey_snake <- function(counts, labels = NULL, levels = NULL,
       obs_vals <- ti$values
       obs_tod  <- ti$time_frac
       x_pos <- xl + obs_tod * pw
-      obs_colors <- alpha_col(colors[obs_vals], tick_opacity)
+      obs_colors <- alpha_col(colors[ti$pos], tick_opacity)
       tick_w <- pw / length(obs_vals) * 0.6
 
       if (tick_shape == "line") {

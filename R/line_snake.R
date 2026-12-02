@@ -118,8 +118,10 @@ line_snake <- function(data,
   # Auto-convert POSIXct
   if ("time" %in% names(data) && inherits(data$time, "POSIXt")) {
     ts <- data$time
-    dates <- .local_date(ts)
-    data$day <- format(ts, "%a")
+    # Weekday names only while they tell the days apart (two Mondays would
+    # share one band).
+    dates <- unique(.local_date(ts))
+    data$day <- format(ts, if (anyDuplicated(format(dates, "%a")) == 0L) "%a" else "%Y-%m-%d")
     h <- as.numeric(format(ts, "%H"))
     m <- as.numeric(format(ts, "%M"))
     data$time <- h * 60 + m
@@ -169,9 +171,8 @@ line_snake <- function(data,
     } else {
       "rgba(255,255,255,0.15)" # nocov
     }
-    hour_mins <- seq(ceiling(day_start / 60) * 60,
-                     floor(day_end / 60) * 60, by = 60)
-    vapply(seq_len(n_days), function(k) {
+    hour_mins <- hour_marks(day_start, day_end, by = 60)
+    vapply(seq_len(n_days)[length(hour_mins) > 0L], function(k) {
       x_pos <- time_to_x(hour_mins, day_start, day_end,
                           bands$x_left[k], bands$x_right[k],
                           bands$read_direction[k])
@@ -268,14 +269,12 @@ line_snake <- function(data,
   draw_band_labels(layout, day_levels, col = label_color, cex = label_size)
 
   # Hour axis
-  hour_start <- ceiling(day_start / 60) * 60
-  hour_end   <- floor(day_end / 60) * 60
-  tick_hours <- seq(hour_start, hour_end, by = 180)
+  tick_hours <- hour_marks(day_start, day_end, by = 180)
   tick_labels <- minutes_to_label(tick_hours)
   tick_x <- time_to_x(tick_hours, day_start, day_end,
                        layout$plot_area$x_left, layout$plot_area$x_right, "ltr")
   names(tick_x) <- tick_labels
-  draw_hour_labels(layout, tick_x, col = "#888888", cex = 0.7)
+  if (length(tick_x)) draw_hour_labels(layout, tick_x, col = "#888888", cex = 0.7)
 
   invisible(layout)
 }

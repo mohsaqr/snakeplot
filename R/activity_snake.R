@@ -188,14 +188,14 @@ activity_snake <- function(data,
   start_from  <- match.arg(start_from)
   flow        <- match.arg(flow)
   # Coerce bare POSIXct vector to data.frame
-  was_timestamps <- inherits(data, "POSIXt") || (is.data.frame(data) &&
-    (("timestamp" %in% names(data) && inherits(data$timestamp, "POSIXt")) ||
-     ("start" %in% names(data) && inherits(data$start, "POSIXt"))))
   data <- coerce_activity_input(data)
 
   # Auto-convert timestamps if present
   ts_data <- prepare_timestamps(data, day_format)
   if (!is.null(ts_data)) data <- ts_data
+  # Timestamps in any accepted form (a vector, text, a renamed column), not
+  # only a POSIXct column called timestamp or start.
+  was_timestamps <- !is.null(ts_data)
 
   # Auto-adjust day_start/day_end to cover actual data when using timestamps
   if (was_timestamps && nrow(data) > 0L) {
@@ -212,40 +212,60 @@ activity_snake <- function(data,
   assert_positive(plot_width, "plot_width")
   stopifnot(day_start < day_end)
 
+  # Events are drawn inside the window only: one that starts before
+  # `day_start` would otherwise land on the previous day's band (or outside
+  # the bands). Events wholly outside are left out, and the reader is told;
+  # the others are cut at the window's edges.
+  event_end <- data$start + data$duration
+  outside <- !is.na(data$start) & (event_end < day_start | data$start > day_end)
+  if (any(outside)) {
+    message(sprintf(
+      "Note: %d events outside the time window (day_start to day_end) not drawn",
+      sum(outside)))
+    data <- data[!outside, , drop = FALSE]
+    event_end <- event_end[!outside]
+  }
+  data$start <- pmax(data$start, day_start)
+  data$duration <- pmin(event_end, day_end) - data$start
+
   day_levels <- levels(data$day)
   n_days     <- length(day_levels)
   day_events <- split(data, data$day)
 
   # Defaults for the ribbon shapes; arguments the caller set are kept.
-  default_margin <- identical(margin,
-                              c(top = 30, right = 10, bottom = 50, left = 80))
+  # missing(), not a comparison with the default value: tick_width = 1.5
+  # written out by the caller is a choice and is kept.
+  default_margin <- missing(margin)
+  default_gap <- missing(band_gap)
+  default_width <- missing(plot_width)
+  default_height <- missing(band_height)
+  default_tick <- missing(tick_width)
   if (orientation == "spiral") {
     # Centred, so the wide left margin for day labels is not needed. Each
     # day shows twice across the diameter, so it needs a narrower gap and
     # wider ticks than a stack of bands to read at the same size.
     if (default_margin) margin <- c(top = 30, right = 20, bottom = 50, left = 20)
-    if (band_gap == 18) band_gap <- 6
-    if (tick_width == 1.5) tick_width <- 3
+    if (default_gap) band_gap <- 6
+    if (default_tick) tick_width <- 3
   }
   if (orientation %in% meander_shapes) {
     # Room for the hour axis beside the first band; bands about half as long
     # as a horizontal one.
     if (default_margin) margin <- meander_margin(start_from)
-    if (plot_width == 500) plot_width <- meander_plot_width[[orientation]]
+    if (default_width) plot_width <- meander_plot_width[[orientation]]
   }
-
-  # Adjust top margin for title
-  if (!is.null(title)) margin["top"] <- margin["top"] + 18
 
   # Adjust defaults for vertical orientation
   if (orientation == "vertical") {
-    if (identical(margin, c(top = 30, right = 10, bottom = 50, left = 80))) {
-      margin <- c(top = 55, right = 5, bottom = 5, left = 35)
-    }
-    if (plot_width == 500) plot_width <- 120
-    if (band_height == 28) band_height <- 22
-    if (band_gap == 18) band_gap <- 8
+    if (default_margin) margin <- c(top = 55, right = 5, bottom = 5, left = 35)
+    if (default_width) plot_width <- 120
+    if (default_height) band_height <- 22
+    if (default_gap) band_gap <- 8
   }
+
+  # Room for the title, added after the defaults are settled (added before,
+  # it made the vertical default margin look like the caller's own).
+  if (!is.null(title)) margin["top"] <- margin["top"] + 18
 
   # Compute layout
   layout <- compute_snake_layout(n_days, band_height, band_gap,
@@ -309,10 +329,9 @@ activity_snake <- function(data,
   gcol <- if (grepl("^rgba", grid_color)) parse_rgba(grid_color) else grid_color
 
   # Hour gridlines
-  if (show_grid) {
-    hour_start <- ceiling(day_start / 60) * 60
-    hour_end   <- floor(day_end / 60) * 60
-    hour_mins  <- seq(hour_start, hour_end, by = 60)
+  # (a window with no whole hour, 06:10 to 06:50, has no line to draw)
+  hour_mins <- hour_marks(day_start, day_end, by = 60)
+  if (show_grid && length(hour_mins)) {
 
     vapply(seq_len(n_days), function(k) {
       if (!vert) {
@@ -424,10 +443,8 @@ activity_snake <- function(data,
   }
 
   # Hour axis labels
-  if (show_hour_labels) {
-    hour_start <- ceiling(day_start / 60) * 60
-    hour_end   <- floor(day_end / 60) * 60
-    tick_hours <- seq(hour_start, hour_end, by = 180)
+  tick_hours <- hour_marks(day_start, day_end, by = 180)
+  if (show_hour_labels && length(tick_hours)) {
     tick_labels <- minutes_to_label(tick_hours)
 
     if (!vert) {
@@ -484,12 +501,9 @@ draw_activity_ribbon <- function(layout, data, day_start, day_end,
   draw_ribbon_path(layout,
                    alpha_col(cycle_colors(band_color, n_days), band_opacity))
 
-  hour_start <- ceiling(day_start / 60) * 60
-  hour_end   <- floor(day_end / 60) * 60
-
   if (show_grid) {
     gcol <- if (grepl("^rgba", grid_color)) parse_rgba(grid_color) else grid_color
-    hour_u <- (seq(hour_start, hour_end, by = 60) - day_start) / span
+    hour_u <- (hour_marks(day_start, day_end, by = 60) - day_start) / span
     grid_s <- as.vector(outer(hour_u, seq_len(n_days) - 1, `+`))
     draw_ribbon_cross(layout, grid_s, -bh2, bh2, col = gcol, lwd = 0.4)
   }
@@ -510,7 +524,7 @@ draw_activity_ribbon <- function(layout, data, day_start, day_end,
   } else {
     paste(end_label, start_label, sep = " | ")
   }
-  tick_hours <- seq(hour_start, hour_end, by = 180)
+  tick_hours <- hour_marks(day_start, day_end, by = 180)
   tick_u <- (tick_hours - day_start) / span
 
   if (layout$orientation == "spiral") {
